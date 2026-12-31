@@ -9,6 +9,10 @@ namespace ColibriWP\PageBuilder\OCDI;
 
 use ColibriWP\PageBuilder\PageBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $predefined_themes = array();
 
@@ -16,7 +20,8 @@ wp_enqueue_script( 'extendthemes-ocdi-main-js', PageBuilder::instance()->assetsR
     'jquery',
     'jquery-ui-dialog'
 ),
-    COLIBRI_PAGE_BUILDER_VERSION );
+    COLIBRI_PAGE_BUILDER_VERSION, false );
+wp_enqueue_style( 'extendthemes-ocdi-main-css', PageBuilder::instance()->assetsRootURL() . '/ocdi/main.css', array(), COLIBRI_PAGE_BUILDER_VERSION );
 wp_localize_script( 'extendthemes-ocdi-main-js', 'extendthemes_ocdi',
     array(
         'ajax_url'         => admin_url( 'admin-ajax.php' ),
@@ -42,7 +47,6 @@ wp_localize_script( 'extendthemes-ocdi-main-js', 'extendthemes_ocdi',
                 'colibri-page-builder' ),
 
         ),
-        'plugin_state'     => intval( PageBuilder::instance()->isPRO() ),
         'dialog_options'   => apply_filters( 'extendthemes-ocdi/confirmation_dialog_options', array() ),
 
     )
@@ -57,9 +61,6 @@ do_action( 'pt-ocdi/plugin_page_header' );
 ?>
 
     <div class="ocdi  wrap  about-wrap">
-        <?php //phpcs:ignore 		WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet ?>
-        <link type="text/css" rel='stylesheet'
-              href="<?php echo PageBuilder::instance()->assetsRootURL() //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>/ocdi/main.css"/>
         <?php
 
         // Display warrning if PHP safe mode is enabled, since we wont be able to change the max_execution_time.
@@ -79,32 +80,6 @@ do_action( 'pt-ocdi/plugin_page_header' );
 
         <div class="colibri-notice ocdi__intro-notice  notice  notice-warning  is-dismissible">
             <p><?php esc_html_e( 'Before you begin, make sure all the required plugins are activated.', 'colibri-page-builder' ); ?></p>
-        </div>
-
-    </div>
-
-    <div class="ocdi__file-upload-container">
-        <h2><?php esc_html_e( 'Manual demo files upload', 'colibri-page-builder' ); ?></h2>
-
-        <div class="ocdi__file-upload">
-            <h3>
-                <label for="content-file-upload"><?php esc_html_e( 'Choose a XML file for content import:', 'colibri-page-builder' ); ?></label>
-            </h3>
-            <input id="ocdi__content-file-upload" type="file" name="content-file-upload">
-        </div>
-
-        <div class="ocdi__file-upload">
-            <h3>
-                <label for="widget-file-upload"><?php esc_html_e( 'Choose a WIE or JSON file for widget import:', 'colibri-page-builder' ); ?></label>
-            </h3>
-            <input id="ocdi__widget-file-upload" type="file" name="widget-file-upload">
-        </div>
-
-        <div class="ocdi__file-upload">
-            <h3>
-                <label for="customizer-file-upload"><?php esc_html_e( 'Choose a DAT file for customizer import:', 'colibri-page-builder' ); ?></label>
-            </h3>
-            <input id="ocdi__customizer-file-upload" type="file" name="customizer-file-upload">
         </div>
 
     </div>

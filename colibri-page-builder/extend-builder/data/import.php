@@ -70,8 +70,7 @@ class Import {
 			try {
 				require $full_path;
 			} catch ( Exception $e ) {
-                //phpcs:ignore 	WordPress.PHP.DevelopmentFunctions.error_log_print_r
-				print_r( $e );
+				// A default data file that fails to load is skipped ( nothing is printed ).
 			}
 
 			$value = get_file_value( $value_key );
@@ -428,8 +427,7 @@ class Import {
 			try {
 				require_once $full_path;
 			} catch ( Exception $e ) {
-                //phpcs:ignore 	WordPress.PHP.DevelopmentFunctions.error_log_print_r
-				print_r( $e );
+				// A default data file that fails to load is skipped ( nothing is printed ).
 			}
 
 			$theme_default = get_file_value( $file );

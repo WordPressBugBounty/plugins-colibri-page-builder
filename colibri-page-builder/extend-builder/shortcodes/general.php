@@ -3,6 +3,11 @@
 namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\Utils\Utils;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_shortcode('colibri_fake_loop', '\ExtendBuilder\colibri_fake_loop');
 
 function colibri_fake_loop($attrs, $content = null)
@@ -66,12 +71,26 @@ function svg_icons_list() {
 }
 
 add_shortcode('colibri_svg_icon', function ($attrs) {
-    $icon_name = $attrs['name'];
-    return get_svg_icon($icon_name);
+    if (!is_array($attrs) || !isset($attrs['name']) || !is_string($attrs['name'])) {
+        return '';
+    }
+
+    // The icons come from the plugin's own list; the markup is still escaped for output ( the 'post' list includes
+    // the SVG elements, filters/svg-kses.php ).
+    return wp_kses_post(get_svg_icon($attrs['name']));
 });
 add_shortcode('colibri_copyright', function ($attrs, $content) {
-  $default = '&copy; {year} {site-name}. Built using WordPress and <a target="_blank" href="https://colibriwp.com">Colibri</a>';
-	$msg       = $content ? $content : $default;
+	$msg = $content;
+	if ( ! $msg ) {
+		/**
+		 * Filters the copyright text used when the copyright element has no text of its own.
+		 * The plugin adds no credit link; a theme may append its footer credit here.
+		 * {year} and {site-name} are replaced after the filter runs.
+		 *
+		 * @param string $default_text Default: '&copy; {year} {site-name}'.
+		 */
+		$msg = apply_filters( 'colibri_page_builder/copyright/default_text', '&copy; {year} {site-name}' );
+	}
     //phpcs:ignore 	WordPress.DateTime.RestrictedFunctions.date_date
 	$msg = str_replace( "{year}", date('Y'), $msg );
 	$msg = str_replace( "{site-name}", get_bloginfo('name'), $msg );
@@ -111,7 +130,7 @@ add_shortcode('colibri_custom_logo_url', function ($atts) {
         );
 	    return $placeholder;
     }
-    return wp_get_attachment_image_url($custom_logo_id, 'full');
+    return esc_url(wp_get_attachment_image_url($custom_logo_id, 'full'));
 });
 
 

@@ -2,16 +2,24 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class PostApi {
 
 
 	public function autoDraftDelete($req = []) {
-		$uuid = isset($req['uuid']) ? $req['uuid'] : null;
+		$uuid = (is_array($req) && isset($req['uuid']) && is_string($req['uuid'])) ? sanitize_key($req['uuid']) : null;
 		if(!$uuid) {
 			return $this->error();
 		}
 		$postId = $this->find_changeset_post_id_for_auto_draft($uuid);
 		if(!$postId) {
+			return $this->error();
+		}
+		// Only the current user's own auto-draft changeset (the editor sends the uuid of its own session).
+		if ((int) get_post_field('post_author', $postId) !== get_current_user_id()) {
 			return $this->error();
 		}
 		$result = wp_trash_post($postId);
@@ -27,7 +35,7 @@ class PostApi {
 			'data' => $data
 		];
 
-		return  json_encode( $data );
+		return  wp_json_encode( $data );
 	}
 
 	private function error($data = []) {
@@ -36,13 +44,13 @@ class PostApi {
 			'data' => $data
 		];
 
-		return  json_encode( $data );
+		return  wp_json_encode( $data );
 	}
 
 	private function find_changeset_post_id_for_auto_draft($uuid) {
 		$cache_group       = 'customize_changeset_post';
 		$changeset_post_id = wp_cache_get( $uuid, $cache_group );
-		if ( $changeset_post_id && 'customize_changeset' === get_post_type( $changeset_post_id ) ) {
+		if ( $changeset_post_id && 'customize_changeset' === \get_post_type( $changeset_post_id ) ) {
 			return $changeset_post_id;
 		}
 

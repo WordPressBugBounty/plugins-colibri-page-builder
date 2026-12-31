@@ -197,6 +197,12 @@ class WidgetImporter {
                 // Do before identical check because changes may make it identical to end result (such as URL replacements).
                 $widget = apply_filters( 'extendthemes-ocdi/widget_settings_array', $widget );
 
+                // The widget settings come from the demo's downloaded file: every text value is sanitized as post
+                // content before it is stored ( numbers and booleans keep their type ).
+                $widget = map_deep( $widget, function ( $value ) {
+                    return is_string( $value ) ? wp_kses_post( $value ) : $value;
+                } );
+
                 // Does widget with identical settings already exist in same sidebar?
                 if ( ! $fail && isset( $widget_instances[ $id_base ] ) ) {
                     // Get existing widgets in this sidebar.

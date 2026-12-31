@@ -89,7 +89,8 @@ class CustomizerImporter {
             return $raw;
         }
 
-        $data = unserialize( $raw );
+        // Import files hold arrays and scalars only; never instantiate objects from them.
+        $data = unserialize( $raw, array( 'allowed_classes' => false ) );
 
         // Data checks.
         if ( ! is_array( $data ) && ( ! isset( $data['template'] ) || ! isset( $data['mods'] ) ) ) {
@@ -98,6 +99,35 @@ class CustomizerImporter {
                 esc_html__( 'Error: The customizer import file is not in a correct format. Please make sure to use the correct customizer import file.', 'colibri-page-builder')
             );
         }
+
+        // An object would come back as __PHP_Incomplete_Class, be stored under its original class name by
+        // set_theme_mod() / update_option() and be instantiated on the next read: refuse the file.
+        if ( self::holds_object( $data ) ) {
+            return new WP_Error(
+                'customizer_import_data_error',
+                esc_html__( 'Error: The customizer import file is not in a correct format. Please make sure to use the correct customizer import file.', 'colibri-page-builder')
+            );
+        }
+
+        // The demo's remote images are copied into the Media Library and their local
+        // address is written in the data (ImportImagesHook); before the sanitization, so what is sanitized is what is saved.
+        $data = apply_filters( 'extendthemes-ocdi/customizer_import_data', $data );
+
+        // The builder data carries the site CSS: sanitized field by field as when the builder saves it ( the CSS
+        // rebuilt by the allowlist filter ). Before anything is written or downloaded (the images below are sideloaded).
+        if ( isset( $data['options']['extend_builder_theme'] ) ) {
+            if ( is_array( $data['options']['extend_builder_theme'] ) ) {
+                $sanitized = \ExtendBuilder\colibri_sanitize_builder_data( array( 'options' => array( 'theme' => $data['options']['extend_builder_theme'] ) ) );
+                // never "Load fonts from Google" from a demo ( an administrator's choice for this site )
+                $data['options']['extend_builder_theme'] = \ExtendBuilder\colibri_theme_data_without_google_loading( $sanitized['options']['theme'] );
+            } else {
+                unset( $data['options']['extend_builder_theme'] );
+            }
+        }
+
+        // The theme mods of the downloaded file, sanitized before they are saved ( and before their images are
+        // downloaded ): see sanitize_theme_mods().
+        $data['mods'] = self::sanitize_theme_mods( isset( $data['mods'] ) ? $data['mods'] : array() );
 
 //        if ( $data['template'] !== $template ) {
 //            return new WP_Error(
@@ -118,7 +148,26 @@ class CustomizerImporter {
                 require_once ABSPATH . 'wp-includes/class-wp-customize-setting.php';
             }
 
+            /*
+             * Only the options a Colibri demo carries (with active_plugins, these are all the options found
+             * in the customizer.dat files of the 99 ColibriWP demo sites). active_plugins is never imported:
+             * the demo plugins listed there are installed and activated by PreparationHook during the content
+             * import, with install_plugins / activate_plugins checks and activate_plugin().
+             */
+            $allowed_options = apply_filters( 'colibri_page_builder/demo_import/customizer_options', array(
+                'site_icon',
+                'nav_menus_created_posts',
+                'show_on_front',
+                'page_on_front',
+                'page_for_posts',
+                'extend_builder_theme',
+            ) );
+
             foreach ( $data['options'] as $option_key => $option_value ) {
+                if ( ! in_array( $option_key, (array) $allowed_options, true ) ) {
+                    continue;
+                }
+
                 $option = new CustomizerOption( $wp_customize, $option_key, array(
                     'default'    => '',
                     'type'       => 'option',
@@ -151,6 +200,100 @@ class CustomizerImporter {
             //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
             do_action( 'customize_save_after', $wp_customize );
         }
+    }
+
+    /**
+     * The theme mods of a demo's customizer file, sanitized one by one before set_theme_mod():
+     * - a mod the Customizer has a setting for ( $wp_customize->get_setting( $key ), when the import runs with the
+     *   Customizer loaded ) goes through that setting's sanitize(); a mod its sanitizer refuses ( null / WP_Error ) is
+     *   not imported;
+     * - any other mod ( the usual case: the import request does not load the Customizer ) is cleaned recursively:
+     *   strings with sanitize_text_field() ( the mods of the 99 ColibriWP demos hold no markup: menu locations,
+     *   widget ids, image addresses, presets ), string keys the same way, integers / floats / booleans / null kept
+     *   as they are, anything else dropped.
+     *
+     * @param array $mods The mods of the import file.
+     *
+     * @return array
+     */
+    public static function sanitize_theme_mods( $mods ) {
+        global $wp_customize;
+
+        $sanitized = array();
+        foreach ( (array) $mods as $key => $value ) {
+            $setting = ( is_object( $wp_customize ) && method_exists( $wp_customize, 'get_setting' ) ) ? $wp_customize->get_setting( (string) $key ) : null;
+
+            if ( $setting ) {
+                $value = $setting->sanitize( $value );
+                if ( null === $value || is_wp_error( $value ) ) {
+                    continue;
+                }
+            } else {
+                $value = self::sanitize_theme_mod_value( $value );
+                if ( null === $value && null !== $mods[ $key ] ) {
+                    continue;
+                }
+            }
+
+            $sanitized[ $key ] = $value;
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * One theme mod value without a registered setting: see sanitize_theme_mods().
+     *
+     * @param mixed $value
+     *
+     * @return mixed The cleaned value, null for a value that cannot be kept.
+     */
+    private static function sanitize_theme_mod_value( $value ) {
+        if ( is_array( $value ) ) {
+            $clean = array();
+            foreach ( $value as $key => $item ) {
+                $item = self::sanitize_theme_mod_value( $item );
+                if ( null === $item && null !== $value[ $key ] ) {
+                    continue;
+                }
+                $clean[ is_string( $key ) ? sanitize_text_field( $key ) : $key ] = $item;
+            }
+
+            return $clean;
+        }
+
+        if ( is_string( $value ) ) {
+            return sanitize_text_field( $value );
+        }
+
+        if ( is_int( $value ) || is_float( $value ) || is_bool( $value ) || null === $value ) {
+            return $value;
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether unserialized import data holds an object (__PHP_Incomplete_Class with allowed_classes => false).
+     *
+     * @param mixed $data
+     *
+     * @return bool
+     */
+    private static function holds_object( $data ) {
+        if ( is_object( $data ) ) {
+            return true;
+        }
+
+        if ( is_array( $data ) ) {
+            foreach ( $data as $value ) {
+                if ( self::holds_object( $value ) ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

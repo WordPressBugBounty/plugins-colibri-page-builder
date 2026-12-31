@@ -58,10 +58,11 @@ class PageView {
 			PageBuilder::instance()->getVersion(),
 			true
 		);
-        //phpcs:ignore 		WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet ?>
-        <link rel="stylesheet"
-              href="<?php echo esc_attr( PageBuilder::instance()->assetsRootURL() . "/css/demo-import.css?ver=" . PageBuilder::instance()->getVersion() ) ?>"/>
-        <?php
+		wp_enqueue_style( 'colibri-demo-imports',
+			PageBuilder::instance()->assetsRootURL() . "/css/demo-import.css",
+			array(),
+			PageBuilder::instance()->getVersion()
+		);
 
 		$ver = PageBuilder::instance()->getVersion();
 
@@ -72,7 +73,7 @@ class PageView {
 			wp_enqueue_script( 'jquery-ui-dialog' );
 			wp_enqueue_style( 'wp-jquery-ui-dialog' );
             wp_enqueue_script( 'extendthemes-ocdi-main-js', PageBuilder::instance()->assetsRootURL() . '/ocdi/main.js', array( 'jquery', 'jquery-ui-dialog' ),
-                COLIBRI_PAGE_BUILDER_VERSION );
+                COLIBRI_PAGE_BUILDER_VERSION, false );
 
 
 			if ( ! isDev() ) {
@@ -84,7 +85,7 @@ class PageView {
                 ),
 					$ver, true );
 			} else {
-				wp_enqueue_script( 'colibri-regenerate-theme', devUrl( "renderer.js" ), array('shortcode') );
+				wp_enqueue_script( 'colibri-regenerate-theme', devUrl( "renderer.js" ), array('shortcode'), $ver, false );
 			}
 
             wp_localize_script( 'extendthemes-ocdi-main-js', 'extendthemes_ocdi',
@@ -112,7 +113,6 @@ class PageView {
 							'colibri-page-builder' ),
 
 					),
-					'plugin_state'     => intval( PageBuilder::instance()->isPRO() ),
                     'dialog_options'   => apply_filters( 'extendthemes-ocdi/confirmation_dialog_options', array() ),
 
 				)
@@ -121,8 +121,8 @@ class PageView {
 			wp_enqueue_script( 'updates' );
 			?>
             <script>
-                window.ocdi_needs_instalation = true;
-                window.ocdi_current_state = "<?php echo PageBuilder::instance()->theme()->getPluginsManager()->getPluginState( 'one-click-demo-import' ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>";
+                window.colibri_page_builder_ocdi_needs_instalation = true;
+                window.colibri_page_builder_ocdi_current_state = "<?php echo esc_js( PageBuilder::instance()->theme() ? PageBuilder::instance()->theme()->getPluginsManager()->getPluginState( 'one-click-demo-import' ) : '' ); ?>";
             </script>
 			<?php
 		}

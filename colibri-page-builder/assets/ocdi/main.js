@@ -20,19 +20,6 @@ jQuery( function ( $ ) {
 		data.append( 'action', 'extendthemes_ocdi_import_demo_data' );
 		data.append( 'security', extendthemes_ocdi.ajax_nonce );
 		data.append( 'selected', $( '#ocdi__demo-import-files' ).val() );
-		if ( $('#ocdi__content-file-upload').length ) {
-			data.append( 'content_file', $('#ocdi__content-file-upload')[0].files[0] );
-		}
-		if ( $('#ocdi__widget-file-upload').length ) {
-			data.append( 'widget_file', $('#ocdi__widget-file-upload')[0].files[0] );
-		}
-		if ( $('#ocdi__customizer-file-upload').length ) {
-			data.append( 'customizer_file', $('#ocdi__customizer-file-upload')[0].files[0] );
-		}
-		if ( $('#ocdi__redux-file-upload').length ) {
-			data.append( 'redux_file', $('#ocdi__redux-file-upload')[0].files[0] );
-			data.append( 'redux_option_name', $('#ocdi__redux-option-name').val() );
-		}
 
 		// AJAX call to import everything (content, widgets, before/after setup)
 		ajaxCall( data );
@@ -198,6 +185,10 @@ jQuery( function ( $ ) {
 		data.append( 'action', 'extendthemes_ocdi_import_demo_data' );
 		data.append( 'security', extendthemes_ocdi.ajax_nonce );
 		data.append( 'selected', selectedImportID );
+		// The plugins the user ticked in the demo import popup ( assets/js/demo-import.js ).
+		$.each( extendthemes_ocdi.selected_plugins || [], function ( index, plugin ) {
+			data.append( 'colibri_plugins[]', plugin );
+		} );
 
 		// AJAX call to import everything (content, widgets, before/after setup)
 		ajaxCall( data );

@@ -42,11 +42,6 @@ class GoogleFontsLocalLoader {
 
 		$this->local_fonts_dir = "{$upload_path}/{$this->uploads_dir}";
 		$this->local_fonts_url = "{$upload_dir['baseurl']}/{$this->uploads_dir}";
-
-		if ( ! file_exists( $this->local_fonts_dir ) ) {
-            //phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
-			mkdir( $this->local_fonts_dir, 0777, true );
-		}
 	}
 
 
@@ -77,13 +72,15 @@ class GoogleFontsLocalLoader {
 			$this->cacheQueryCSS( $query, $css );
 		}
 
+		// Rebuilt again before it is served: a stylesheet cached by an older version was stored as Google sent it.
+		$css = $this->replaceGoogleURLS( $this->sanitizeFontsCSS( $this->restoreGoogleURLS( (string) $css ) ) );
 		$css = $this->replacePlaceholdersWithLocalCSS( $css );
 
 //		if ( Utils::isDebug() ) {
 //			$css = "/* {$this->google_css_url}?family={$query} */\n\n{$css}";
 //		}
 
-        //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS built by sanitizeFontsCSS() from validated values ( text/css response ).
 		die( $css );
 
 	}
@@ -112,7 +109,8 @@ class GoogleFontsLocalLoader {
 			return null;
 		}
 
-		$css = wp_remote_retrieve_body( $response );
+		// Only the validated @font-face rules are kept and cached, rebuilt by this plugin ( see sanitizeFontsCSS() ).
+		$css = $this->sanitizeFontsCSS( wp_remote_retrieve_body( $response ) );
 
 		if ( $replace_urls ) {
 			$css = $this->replaceGoogleURLS( $css );
@@ -135,6 +133,94 @@ class GoogleFontsLocalLoader {
 		);
 
 		return $css;
+	}
+
+	/**
+	 * The url( {{{/path}}} ) placeholders of a cached stylesheet back to the fonts.gstatic.com address they stand for.
+	 */
+	private function restoreGoogleURLS( $css ) {
+		$google_font_url = $this->google_font_url;
+
+		$restored = preg_replace_callback(
+			'#url\(\{\{\{(.*?)\}\}\}\)#',
+			function ( $matches ) use ( $google_font_url ) {
+				return 'url(' . $google_font_url . $matches[1] . ')';
+			},
+			$css
+		);
+
+		return null === $restored ? '' : $restored;
+	}
+
+	/**
+	 * The Google Fonts stylesheet rebuilt from its @font-face rules, before it is cached and before it is served.
+	 * Each rule goes through LocalGoogleFonts::parseCSS() ( weight 1-999, style normal / italic, unicode-range ); the
+	 * family must be a plain font name, font-display one of its keywords and the file a .woff2 / .woff on
+	 * https://fonts.gstatic.com/s/. Only font-family, font-style, font-weight, font-display, src ( one url() with its
+	 * format() ) and unicode-range are written back, with the subset comment; any other rule, declaration or value
+	 * is dropped.
+	 *
+	 * @param string $css The stylesheet returned by fonts.googleapis.com.
+	 *
+	 * @return string
+	 */
+	public function sanitizeFontsCSS( $css ) {
+		if ( ! is_string( $css ) || ! preg_match_all( '#(?:/\*\s*([^*]*?)\s*\*/\s*)?@font-face\s*\{([^}]*)\}#', $css, $blocks, PREG_SET_ORDER ) ) {
+			return '';
+		}
+
+		$parser = LocalGoogleFonts::getInstance();
+		$rules  = array();
+		foreach ( $blocks as $block ) {
+			$faces = $parser->parseCSS( $block[0] );
+			if ( count( $faces ) !== 1 ) {
+				continue;
+			}
+			$face = $faces[0];
+
+			$props = array();
+			foreach ( explode( ';', $block[2] ) as $declaration ) {
+				$pair = explode( ':', $declaration, 2 );
+				if ( count( $pair ) === 2 ) {
+					$props[ strtolower( trim( $pair[0] ) ) ] = trim( $pair[1] );
+				}
+			}
+
+			$family  = isset( $props['font-family'] ) ? trim( $props['font-family'], " \t'\"" ) : '';
+			$display = isset( $props['font-display'] ) ? strtolower( $props['font-display'] ) : '';
+			$url     = $face['url'];
+
+			if ( ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9 -]{0,99}$/D', $family )
+				|| strpos( $url, '..' ) !== false
+				|| ! preg_match( '#^https://fonts\.gstatic\.com/s/[A-Za-z0-9_\-/.]+\.(woff2|woff)$#D', $url, $format ) ) {
+				continue;
+			}
+
+			$rule = '';
+			if ( preg_match( '/^[a-z0-9-]+$/D', $face['subset'] ) ) {
+				$rule .= "/* {$face['subset']} */\n";
+			}
+			$rule .= "@font-face {\n";
+			$rule .= "  font-family: '{$family}';\n";
+			$rule .= "  font-style: {$face['style']};\n";
+			$rule .= "  font-weight: {$face['weight']};\n";
+			if ( in_array( $display, array( 'auto', 'block', 'swap', 'fallback', 'optional' ), true ) ) {
+				$rule .= "  font-display: {$display};\n";
+			}
+			$rule .= "  src: url({$url}) format('{$format[1]}');\n";
+			if ( '' !== $face['range'] ) {
+				$rule .= "  unicode-range: {$face['range']};\n";
+			}
+			$rule .= "}\n";
+
+			$rules[] = $rule;
+		}
+
+		return implode( '', $rules );
+	}
+
+	public function getLocalFontsDir() {
+		return $this->local_fonts_dir;
 	}
 
 	public function getLocalFontFilePath( $font_file ) {
@@ -261,7 +347,9 @@ class GoogleFontsLocalLoader {
 					'key'    => md5( $query ),
 				),
 				site_url()
-			)
+			),
+			array(),
+			COLIBRI_PAGE_BUILDER_VERSION
 		);
 	}
 
@@ -332,8 +420,7 @@ class GoogleFontsLocalLoader {
 		$valid_nonce = $this->verifySecurityKey( $security_key, "{$this->font_file_action}_{$font_file}" );
 
 		if ( ! $valid_nonce ) {
-            //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			wp_die( __( 'Frobidden', 'colibri-page-builder' ), 403 );
+			wp_die( esc_html__( 'Frobidden', 'colibri-page-builder' ), 403 );
 		}
 
 		$content = $this->resolveFontFileContent( $font_file );
@@ -358,6 +445,11 @@ class GoogleFontsLocalLoader {
 		if ( $this->localFontFileExists( $font_file ) ) {
 			return file_get_contents( $this->getLocalFontFilePath( $font_file ) );
 		}
+
+		// The fonts folder is created only when a font file is about to be saved.
+		if ( ! is_dir( $this->local_fonts_dir ) ) {
+			wp_mkdir_p( $this->local_fonts_dir );
+		}
         //phpcs:ignore 	WordPress.WP.AlternativeFunctions.file_system_operations_is_writable
 		if ( ! is_writable( $this->local_fonts_dir ) ) {
 			return new \WP_Error( 'folder_not_writable' );
@@ -365,12 +457,19 @@ class GoogleFontsLocalLoader {
 
 		$google_font_url = "{$this->google_font_url}/{$font_file}";
 
-		$reponse = wp_remote_get( $google_font_url );
-		if ( is_wp_error( $reponse ) ) {
+		// the same user agent as the stylesheet request: WordPress's default one holds the site URL
+		$reponse = wp_remote_get( $google_font_url, array( 'user-agent' => $this->user_agent ) );
+		if ( is_wp_error( $reponse ) || wp_remote_retrieve_response_code( $reponse ) !== 200 ) {
 			return new \WP_Error( 'could_not_retrieve_url' );
 		}
 
 		$content = wp_remote_retrieve_body( $reponse );
+
+		// Save and serve only font files ( WOFF2 / WOFF ), never an error page.
+		$signature = substr( $content, 0, 4 );
+		if ( $signature !== 'wOF2' && $signature !== 'wOFF' ) {
+			return new \WP_Error( 'not_a_font_file' );
+		}
 
 		$this->saveFontContentToLocalFile( $font_file, $content );
 

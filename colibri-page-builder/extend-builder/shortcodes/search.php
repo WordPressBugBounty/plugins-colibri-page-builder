@@ -1,7 +1,13 @@
 <?php
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_shortcode('colibri_search', function ($atts, $content) {
+    // Without a preview attribute the form submits normally ( preview="false" only stops it in the editor ).
+    $atts = shortcode_atts( array( 'preview' => 'true' ), $atts, 'colibri_search' );
 
     //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
     do_action( 'pre_get_search_form' );

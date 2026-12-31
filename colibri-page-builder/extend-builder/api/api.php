@@ -1,11 +1,27 @@
 <?php
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class Api
 {
 
     public static $name       = "extend_builder";
     public static $end_points = array();
+
+    /**
+     * The only actions the builder may call through this endpoint ("endpoint/method"). The separate
+     * Colibri PRO plugin adds the actions of its header / footer management.
+     */
+    public static $allowed_actions = array(
+        'partials/import_images',
+        'partials/index',
+        'partials/all',
+        'partials/update',
+        'post/autoDraftDelete',
+    );
     public static function addEndPoint($name, $api)
     {
         Api::$end_points[$name] = $api;
@@ -25,42 +41,34 @@ class Api
             wp_die();
         }
 
-        if (!defined('DOING_AJAX')) {
-            define( 'DOING_AJAX', true );
-        }
 	    check_ajax_referer( 'extend_builder_api_nonce' );
-        //phpcs:ignore  	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-        $options = isset($_REQUEST['api']) ? $_REQUEST['api'] : "{}";
-        $options = wp_unslash($options);
+
+        // The builder's partials / data calls: more memory for this request only ( see PageBuilder::raiseMemoryLimit() ).
+        wp_raise_memory_limit( 'colibri_page_builder' );
+        //phpcs:ignore  	WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON envelope; decoded and validated below, each field is sanitized by the endpoint method.
+        $options = isset($_REQUEST['api']) && is_string($_REQUEST['api']) ? wp_unslash($_REQUEST['api']) : "{}";
 
         $options = json_decode($options, true);
-
-        $data    = isset($options['data']) ? $options['data'] : false;
-        $slug    = isset($options['action']) ? $options['action'] : false;
-
-        if ($slug && method_exists($this, $slug)) {
-            call_user_func_array(array($this, $slug), array($data));
+        if (!is_array($options)) {
+            wp_send_json_error('invalid_request', 400);
         }
 
-        $path = explode("/", $slug);
-        if (count($path) == 2) {
-            if (isset(Api::$end_points[$path[0]])) {
-                $class = Api::$end_points[$path[0]];
-                if (method_exists($class, $path[1])) {
-                    call_user_func_array(array($class, $path[1]), array($data));
-                }
-            }
+        $data    = isset($options['data']) ? $options['data'] : false;
+        $slug    = isset($options['action']) && is_string($options['action']) ? $options['action'] : '';
+
+        // Dispatch only to the known endpoint methods.
+        if (!in_array($slug, self::$allowed_actions, true)) {
+            wp_send_json_error('unknown_action', 400);
+        }
+
+        list($endpoint, $method) = explode("/", $slug);
+        if (isset(Api::$end_points[$endpoint]) && method_exists(Api::$end_points[$endpoint], $method)) {
+            call_user_func_array(array(Api::$end_points[$endpoint], $method), array($data));
         }
 
         wp_die();
     }
 
-    public function list_page_types()
-    {
-        
-        echo json_encode($post_types);
-    }
-    
     public function extendBuilderApi()
     {
         add_action('wp_ajax_' . self::$name, function () {

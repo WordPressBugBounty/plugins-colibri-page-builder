@@ -5,6 +5,10 @@ namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\PageBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function blog_partials() {
 	return array(
 		"main/post",
@@ -51,6 +55,8 @@ add_filter( 'colibri_page_builder/import_all_partials', function ( $partials ) {
 add_filter( 'colibri_page_builder/handled_partial_import', function ( $handled, $partial_key, $partial_import_data ) {
 
 	if ( $partial_key === "page/front_page" ) {
+		// Sets the Colibri front page as homepage; __createFrontPage() saves the previous Reading settings first, so
+		// the admin gets the notice with Restore ( wp.org closure notice 2026-12-08, #19 ).
 		$front_page = PageBuilder::instance()->__createFrontPage();
 		$data       = array_get_value( $partial_import_data, 'partial.data', array() );
 		$data['id'] = $front_page->ID;
@@ -81,11 +87,27 @@ add_filter( 'colibri_page_builder/handled_partial_import', function ( $handled, 
 }, 10, 3);
 
 
+/**
+ * Whether the user asked, in the theme, for the theme's design: the theme's notice ( "start with this design" /
+ * "view all demos" ) and its Customizer button activate the plugin through the theme's own request ( nonce and
+ * activate_plugin capability ), which records how in the option "{template}_start-source". Only then is the theme's
+ * default design downloaded from colibriwp.com ( with its images from content.colibriwp.com ). Activated any other way
+ * ( Plugins screen, WP-CLI ), the plugin imports the default design it ships and contacts no server.
+ *
+ * @return bool
+ */
+function colibri_remote_default_import_requested() {
+	$source = get_option( get_template() . '_start-source', '' );
+
+	return is_string( $source ) && '' !== $source;
+}
+
 // look for online importable content if available
 add_filter('colibri_page_builder/import_file_value', function ($content, $id, $value_key, $front_page_design) {
     $remote_import_path = apply_filters('colibri_page_builder/remote_import_slug', false, $front_page_design);
-    if ($remote_import_path) {
-        $url = 'http://colibriwp.com/defaults/';
+    // Downloaded only after the user's request in the theme ( see colibri_remote_default_import_requested() ).
+    if ($remote_import_path && colibri_remote_default_import_requested()) {
+        $url = 'https://colibriwp.com/defaults/';
         $url = apply_filters( 'colibri_page_builder/remote_base_url', $url );
 
         $request_url = add_query_arg(array(
@@ -95,7 +117,7 @@ add_filter('colibri_page_builder/import_file_value', function ($content, $id, $v
             'value_key' => $value_key
         ), $url);
 
-        $response = wp_remote_get($request_url);
+        $response = wp_safe_remote_get($request_url);
 
         if (is_wp_error($response)) {
             return null;
@@ -118,6 +140,9 @@ add_filter('colibri_page_builder/import_file_value', function ($content, $id, $v
                     $item = str_replace("[colibri_builder_plugin_url]", '[colibri_import_asset_url]', $item);
                 }
             });
+
+            // Data from a remote server: sanitized field by field, as a builder save, before it is stored.
+            $content = colibri_sanitize_builder_import_value($content, $value_key);
 
             load_file_value($value_key, $content);
         }

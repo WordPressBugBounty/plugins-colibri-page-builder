@@ -63,7 +63,7 @@ class Importer {
      */
     private function include_required_files() {
         if ( ! class_exists( '\WP_Importer' ) ) {
-            require ABSPATH . '/wp-admin/includes/class-wp-importer.php';
+            require_once ABSPATH . 'wp-admin/includes/class-wp-importer.php';
         }
     }
 

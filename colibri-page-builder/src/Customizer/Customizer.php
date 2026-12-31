@@ -105,18 +105,17 @@ class Customizer {
                     }
                 </style>
                 <script>
-                    window.__isCPChangesetPreview = true;
+                    window.colibriPageBuilderIsChangesetPreview = true;
                 </script>
 			<?php endif;
 		} );
 
 		add_action( 'customize_controls_print_footer_scripts', function () use ( $self ) {
 
-			if ( defined( "CP__addGlobalScript" ) ) {
+			if ( defined( 'COLIBRI_PAGE_BUILDER_ADD_GLOBAL_SCRIPT' ) ) {
 				return;
 			}
-            //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-			define( "CP__addGlobalScript", "1" );
+			define( 'COLIBRI_PAGE_BUILDER_ADD_GLOBAL_SCRIPT', '1' );
 
 			$isScriptDebugging           = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
 			$isShowingNextFeaturesActive = ( defined( 'SHOW_NEXT_FEATURES' ) && SHOW_NEXT_FEATURES );
@@ -139,7 +138,7 @@ class Customizer {
             <script type="text/javascript">
                 (function () {
                     parent.cpCustomizerGlobal = window.cpCustomizerGlobal = {
-                        pluginOptions:  <?php echo json_encode( $globalData ); ?>
+                        pluginOptions:  <?php echo wp_json_encode( $globalData ); ?>
                     };
                 })();
             </script>
@@ -185,7 +184,7 @@ class Customizer {
                     </style>
                     <span class="loader"></span>
                     <p class="message-area">
-                      <span class="message-area-text-holder"><?php _e( 'Loading, please wait...', 'colibri-page-builder' ) //phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></span></p>
+                      <span class="message-area-text-holder"><?php esc_html_e( 'Loading, please wait...', 'colibri-page-builder' ) ?></span></p>
 
 					<?php $iframe_content = ob_get_clean(); ?>
                     <iframe style="width: 100%;" id="colibri-preloader-browser" allowfullscreen allowtransparency=""
@@ -226,7 +225,7 @@ class Customizer {
 				'jquery',
 				'jquery-ui-sortable',
 				'customize-preview'
-			) );
+			), $this->_companion->getVersion(), false );
 		}
 
 	}
@@ -246,25 +245,27 @@ class Customizer {
 	}
 
 	public function __previewScript( $wp_customize ) {
-		if ( defined( "CP__previewScript" ) ) {
+		if ( defined( 'COLIBRI_PAGE_BUILDER_PREVIEW_SCRIPT' ) ) {
 			return;
 		}
 		if ( ! $this->insideCustomizer() ) {
 			return;
 		}
 
-        //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-		define( "CP__previewScript", "1" );
+		define( 'COLIBRI_PAGE_BUILDER_PREVIEW_SCRIPT', '1' );
 
 		$self = $this;
 
 		add_action( 'wp_footer', function () use ( $self ) {
 		     global  $wp, $wp_query, $post;
 		      $mainQueryVars = $wp->query_vars;
-            //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended
-		      foreach ($_GET as $name => $value) {
-		        if (!isset($mainQueryVars[$name])) {
-		            $mainQueryVars[$name] = $value;
+		      // Only the query vars that are read from mainQueryVars: the shortcode refresh keeps these keys
+		      // ( PageBuilder::sanitizeShortcodeQuery() ), the other GET values were never used.
+		      foreach (array('p', 'page_id', 'name', 'pagename', 'title', 'post_type') as $name) {
+		        //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended -- read only, the preview's own query.
+		        if (!isset($mainQueryVars[$name]) && isset($_GET[$name])) {
+		            //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended
+		            $mainQueryVars[$name] = map_deep(wp_unslash($_GET[$name]), 'sanitize_text_field');
 		        }
 		      }
 
@@ -273,15 +274,19 @@ class Customizer {
 				$vars['post_type'] = get_post_type();
 			}
 
+			$is_front_page = $self->companion()->isFrontPage();
+
 			$previewData = apply_filters( 'colibri_page_builder/customizer/preview_data', array(
 				"slug"                   => $self->companion()->getThemeSlug(),
 				"maintainable"           => $self->companion()->isMaintainable(),
-				"isFrontPage"            => $self->companion()->isFrontPage(),
+				"isFrontPage"            => $is_front_page,
 				"canEditInCustomizer"    => $self->companion()->canEditInCustomizer(),
 				"pageID"                 => $self->companion()->getCurrentPageId(),
 				"queryVars"              => $vars,
 				"mainQueryVars"              => $mainQueryVars,
-				"hasFrontPage"           => ( $self->companion()->getFrontPage() !== null ),
+				// isFrontPage() no longer stores the front page mark while the preview renders, so the page it recognizes
+				// counts here as it did once marked.
+				"hasFrontPage"           => ( $self->companion()->getFrontPage() !== null || $is_front_page ),
 				"siteURL"                => get_home_url(),
 				"pageURL"                => $post ? get_page_link() : null,
 				"includesURL"            => includes_url(),
@@ -291,7 +296,7 @@ class Customizer {
 			?>
             <script type="text/javascript">
                 (function () {
-                    window.cpCustomizerPreview = <?php echo json_encode( $previewData ); ?>;
+                    window.cpCustomizerPreview = <?php echo wp_json_encode( $previewData ); ?>;
                     wp.customize.bind('preview-ready', function () { 
                         // if this is removed, the iframe returned by customizer is the old one, needs more investigation
                         jQuery(function () {

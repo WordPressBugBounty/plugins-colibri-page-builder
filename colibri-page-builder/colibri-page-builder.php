@@ -7,41 +7,38 @@
  *
  * License: GPLv3 or later
  * License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
- * Version: 1.0.392
+ * Version: 1.0.432
+ * Requires PHP: 7.0
  * Text Domain: colibri-page-builder
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 $colibri_page_builder_supported_themes = array('colibri-wp', 'colibri', 'teluro', 'one-page-express', 'brite', 'althea-wp', 'hugo-wp', 'hillstar', "linnet", "peregrine", 'digitala', "skylink", "silverstorm", "synclet", "ecliptica");
 
 if (!in_array(get_option('template'), $colibri_page_builder_supported_themes)) {
-	require_once 'utils/survey.php';
-	require_once 'recommendations/colibri-wp.php';
 	return;
 } else {
-    //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended, 	WordPress.Security.ValidatedSanitizedInput.MissingUnslash,	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	$is_customize_page = (is_admin() && 'customize.php' == basename($_SERVER['PHP_SELF']));
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-	$theme = get_template();
+	$colibri_page_builder_is_customize_page = (is_admin() && isset($GLOBALS['pagenow']) && 'customize.php' === $GLOBALS['pagenow']);
+	$colibri_page_builder_theme = get_template();
     //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended
 	if (isset($_GET['theme']) && $_GET['theme'] != get_stylesheet()) {
-        //phpcs:ignore  	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, 	WordPress.Security.NonceVerification.Recommended, 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-		$theme = sanitize_text_field($_GET['theme']);
+        //phpcs:ignore  	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, 	WordPress.Security.NonceVerification.Recommended
+		$colibri_page_builder_theme = sanitize_text_field($_GET['theme']);
 	}
 
 	//if is theme preview
-	if ($is_customize_page && !in_array($theme, $colibri_page_builder_supported_themes)) {
+	if ($colibri_page_builder_is_customize_page && !in_array($colibri_page_builder_theme, $colibri_page_builder_supported_themes)) {
 		return;
 	}
 }
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$current_file = basename(__FILE__);
+$colibri_page_builder_current_file = basename(__FILE__);
 //is free
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$is_free = $current_file === 'colibri-page-builder.php';
-if ($is_free) {
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-	$pro_builder_is_active = false;
+$colibri_page_builder_is_free = $colibri_page_builder_current_file === 'colibri-page-builder.php';
+if ($colibri_page_builder_is_free) {
+	$colibri_page_builder_pro_is_active = false;
 
     add_action('shutdown', function () {
         if (!is_admin() || get_option('colibri_page_builder_activation_time')) {
@@ -51,19 +48,16 @@ if ($is_free) {
         update_option('colibri_page_builder_activation_time', $time);
     });
 
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-	$active_plugins = get_option('active_plugins');
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-	foreach ($active_plugins as $active_plugin) {
-		if (strpos($active_plugin, 'colibri-page-builder-pro') !== false) {
-            //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-			$pro_builder_is_active = true;
+	$colibri_page_builder_active_plugins = get_option('active_plugins');
+	foreach ($colibri_page_builder_active_plugins as $colibri_page_builder_active_plugin) {
+		if (strpos($colibri_page_builder_active_plugin, 'colibri-page-builder-pro') !== false) {
+			$colibri_page_builder_pro_is_active = true;
 		}
 	}
 }
 
 //checks on free if the pro plugin is active
-if (class_exists('\ColibriWP\PageBuilder\PageBuilder') || $is_free && $pro_builder_is_active) {
+if (class_exists('\ColibriWP\PageBuilder\PageBuilder') || $colibri_page_builder_is_free && $colibri_page_builder_pro_is_active) {
 	return;
 }
 
@@ -74,12 +68,12 @@ if (!defined("COLIBRI_PAGE_BUILDER_AUTOLOAD")) {
 }
 
 if (!defined("COLIBRI_PAGE_BUILDER_VERSION")) {
-	define("COLIBRI_PAGE_BUILDER_VERSION", "1.0.392");
+	define("COLIBRI_PAGE_BUILDER_VERSION", "1.0.432");
 }
 
-require_once 'support/wp-5.8.php';
 \ColibriWP\PageBuilder\PageBuilder::load(__FILE__);
 \ColibriWP\PageBuilder\GoogleFontsLocalLoader::registerFontResolver();
+\ColibriWP\PageBuilder\LocalGoogleFonts::register();
 add_filter('colibri_page_builder/installed', '__return_true');
 
 
@@ -89,12 +83,17 @@ require_once 'recommendations/wpmu.php';
 if (!function_exists('colibriwp_check_builder_activation_source')) {
     function colibriwp_check_builder_activation_source()
     {
-        $theme = get_template();
-        $option = "{$theme}_start-source";
-        $start_source = get_option($option);
+        // How the builder was first activated, per theme: the plugin's option, an array theme => source.
+        // Older versions stored it as "{$theme}_start-source" ( where the Colibri themes still write it when they
+        // activate the builder ): read once from there, so the existing value is kept.
+        $theme   = get_template();
+        $sources = get_option('colibri_page_builder_start_source', array());
+        $sources = is_array($sources) ? $sources : array();
 
-        if (!$start_source) {
-            update_option($option, 'manual');
+        if (empty($sources[$theme])) {
+            $legacy_source   = get_option("{$theme}_start-source");
+            $sources[$theme] = $legacy_source ? $legacy_source : 'manual';
+            update_option('colibri_page_builder_start_source', $sources);
         }
     }
 

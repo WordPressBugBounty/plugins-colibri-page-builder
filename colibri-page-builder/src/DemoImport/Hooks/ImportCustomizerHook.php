@@ -3,6 +3,7 @@
 
 namespace ColibriWP\PageBuilder\DemoImport\Hooks;
 
+use ColibriWP\PageBuilder\DemoImport\DemoImport;
 use ExtendBuilder\ThemeDataAccess;
 use function ExtendBuilder\set_theme_path;
 
@@ -13,11 +14,8 @@ class ImportCustomizerHook extends ImportHook {
 	}
 
 	public function run() {
-		$self = $this;
-		add_action( 'wp_ajax_extendthemes_ocdi_import_customizer_data', function () use ( $self ) {
-			check_ajax_referer( 'extendthemes-ocdi-ajax-verification', 'security' );
-			add_filter( 'pre_update_option_active_plugins', array( $self, 'installPlugins' ) );
-		}, 0 );
+		// active_plugins is not imported from customizer.dat (see CustomizerImporter): the demo plugins are
+		// installed and activated by PreparationHook, so nothing is hooked on the active_plugins update here.
 	}
 
 	public function afterImport( $data ) {
@@ -36,18 +34,4 @@ class ImportCustomizerHook extends ImportHook {
 		set_theme_path( 'defaults.partials', $default_partials );
 	}
 
-
-	public function installPlugins( $plugins ) {
-
-		$active_plugins = get_option( 'active_plugins', array() );
-
-		foreach ( $plugins as $plugin ) {
-			if ( ! in_array( $plugin, $active_plugins ) && file_exists( WP_PLUGIN_DIR . "/{$plugin}" ) ) {
-				$active_plugins[] = $plugin;
-			}
-		}
-
-		return array_unique( $active_plugins );
-
-	}
 }

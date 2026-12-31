@@ -1,8 +1,9 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <form role="search" method="get" class="search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
     <div class="h-row no-gutters">
         <div class="h-col">
             <label class="d-block">
-                <span class="screen-reader-text"><?php _ex( 'Search for:', 'label', 'colibri-page-builder' );// phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></span>
+                <span class="screen-reader-text"><?php echo esc_html_x( 'Search for:', 'label', 'colibri-page-builder' ); ?></span>
                 <input type="search"
                        class="search-field w-100"
                        placeholder="<?php esc_attr_e( 'Search &hellip;', 'colibri-page-builder' ); ?>"

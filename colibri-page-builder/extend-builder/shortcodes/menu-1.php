@@ -2,21 +2,32 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function current_location() {
-	if ( isset( $_SERVER['HTTPS'] ) &&
-	     ( $_SERVER['HTTPS'] == 'on' || $_SERVER['HTTPS'] == 1 ) ||
-	     isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) &&
-	     $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https' ) {
+	$https           = isset( $_SERVER['HTTPS'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTPS'] ) ) : '';
+	$forwarded_proto = isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) : '';
+	if ( $https === 'on' || $https === '1' || $forwarded_proto === 'https' ) {
 		$protocol = 'https://';
 	} else {
 		$protocol = 'http://';
 	}
-    //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, 	WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-	$request_uri_parts = explode( '#', $_SERVER['REQUEST_URI'] );
+	$request_uri_parts = explode( '#', isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/' );
 	$request_uri       = array_shift( $request_uri_parts );
+	$host              = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
 
-    //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, 	WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-	return untrailingslashit( $protocol . $_SERVER['HTTP_HOST'] . $request_uri );
+	return untrailingslashit( esc_url_raw( $protocol . $host . $request_uri ) );
+}
+
+/**
+ * Whether a menu item's URL is the current location. Both sides are compared percent-decoded, without the
+ * trailing slash: current_location() is sanitized ( esc_url_raw() writes a space as %20 and [ ] as %5B %5D ),
+ * the menu item URL may be stored either way.
+ */
+function colibri_menu_url_is_current( $item_url, $current_url ) {
+	return untrailingslashit( rawurldecode( (string) $item_url ) ) === untrailingslashit( rawurldecode( (string) $current_url ) );
 }
 
 add_action( 'customize_register', function ( $wp_customize ) {
@@ -46,7 +57,7 @@ add_filter( 'wp_nav_menu_objects', function ( $sorted_menu_items, $args ) {
 		}
 
 		if ( count( array_intersect( $item->classes, $select_classes ) ) ) {
-			if ( untrailingslashit( $item->url ) !== $current_url ) {
+			if ( ! colibri_menu_url_is_current( $item->url, $current_url ) ) {
 				$item->classes = array_diff( $item->classes, $select_classes );
 			}
 		}

@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_theme_support( 'customize-selective-refresh-widgets' );
 
 add_shortcode( 'colibri_widget_area', '\ExtendBuilder\colibri_print_widget_area' );
@@ -85,10 +89,7 @@ function colibri_print_widget_area( $atts ) {
 	dynamic_sidebar( $id );
 	$content = ob_get_clean();
 
-    //phpcs:ignore 	Generic.PHP.ForbiddenFunctions.Found
-	$sidebars_widgets = wp_get_sidebars_widgets();
-
-	if ( empty( $sidebars_widgets[ $id ] ) || ! is_array( $sidebars_widgets[ $id ] ) ) {
+	if ( ! is_active_sidebar( $id ) ) {
 		ob_start();
 		colibri_preview_empty_area( $id );
 		$content = ob_get_clean();

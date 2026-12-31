@@ -2,38 +2,37 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 add_shortcode( 'colibri_blog_posts', '\ExtendBuilder\colibri_blog_posts_shortcode' );
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$icon_clock    = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="clock"
+$colibri_icon_clock    = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="clock"
                  class="svg-inline--fa fa-clock fa-w-16" role="img" xmlns="http://www.w3.org/2000/svg"
                  viewBox="0 0 512 512">
                 <path fill="currentColor"
                       d="M256 8C119 8 8 119 8 256s111 248 248 248 248-111 248-248S393 8 256 8zm0 448c-110.5 0-200-89.5-200-200S145.5 56 256 56s200 89.5 200 200-89.5 200-200 200zm61.8-104.4l-84.9-61.7c-3.1-2.3-4.9-5.9-4.9-9.7V116c0-6.6 5.4-12 12-12h32c6.6 0 12 5.4 12 12v141.7l66.8 48.6c5.4 3.9 6.5 11.4 2.6 16.8L334.6 349c-3.9 5.3-11.4 6.5-16.8 2.6z"></path>
             </svg>';
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$icon_user     = '<svg width="24px" height="24px" aria-hidden="true" data-prefix="far" data-icon="user"
+$colibri_icon_user     = '<svg width="24px" height="24px" aria-hidden="true" data-prefix="far" data-icon="user"
                  class="svg-inline--fa fa-user fa-w-14" role="img" xmlns="http://www.w3.org/2000/svg"
                  viewBox="0 0 448 512">
                 <path fill="currentColor"
                       d="M313.6 304c-28.7 0-42.5 16-89.6 16-47.1 0-60.8-16-89.6-16C60.2 304 0 364.2 0 438.4V464c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48v-25.6c0-74.2-60.2-134.4-134.4-134.4zM400 464H48v-25.6c0-47.6 38.8-86.4 86.4-86.4 14.6 0 38.3 16 89.6 16 51.7 0 74.9-16 89.6-16 47.6 0 86.4 38.8 86.4 86.4V464zM224 288c79.5 0 144-64.5 144-144S303.5 0 224 0 80 64.5 80 144s64.5 144 144 144zm0-240c52.9 0 96 43.1 96 96s-43.1 96-96 96-96-43.1-96-96 43.1-96 96-96z"></path>
             </svg>';
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$icon_comment  = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="comment"
+$colibri_icon_comment  = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="comment"
                  class="svg-inline--fa fa-comment fa-w-16" role="img" xmlns="http://www.w3.org/2000/svg"
                  viewBox="0 0 512 512">
                 <path fill="currentColor"
                       d="M256 32C114.6 32 0 125.1 0 240c0 47.6 19.9 91.2 52.9 126.3C38 405.7 7 439.1 6.5 439.5c-6.6 7-8.4 17.2-4.6 26S14.4 480 24 480c61.5 0 110-25.7 139.1-46.3C192 442.8 223.2 448 256 448c141.4 0 256-93.1 256-208S397.4 32 256 32zm0 368c-26.7 0-53.1-4.1-78.4-12.1l-22.7-7.2-19.5 13.8c-14.3 10.1-33.9 21.4-57.5 29 7.3-12.1 14.4-25.7 19.9-40.2l10.6-28.1-20.6-21.8C69.7 314.1 48 282.2 48 240c0-88.2 93.3-160 208-160s208 71.8 208 160-93.3 160-208 160z"></path>
             </svg>';
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$icon_calendar = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="calendar"
+$colibri_icon_calendar = '<svg aria-hidden="true" width="24px" height="24px" data-prefix="far" data-icon="calendar"
                  class="svg-inline--fa fa-calendar fa-w-14" role="img" xmlns="http://www.w3.org/2000/svg"
                  viewBox="0 0 448 512">
                 <path fill="currentColor"
                       d="M400 64h-48V12c0-6.6-5.4-12-12-12h-40c-6.6 0-12 5.4-12 12v52H160V12c0-6.6-5.4-12-12-12h-40c-6.6 0-12 5.4-12 12v52H48C21.5 64 0 85.5 0 112v352c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48zm-6 400H54c-3.3 0-6-2.7-6-6V160h352v298c0 3.3-2.7 6-6 6z"></path>
             </svg>';
 
-$colibri_global_icons = array( $icon_clock, $icon_user, $icon_comment, $icon_calendar );
+$colibri_global_icons = array( $colibri_icon_clock, $colibri_icon_user, $colibri_icon_comment, $colibri_icon_calendar );
 
 function colibri_blog_posts_has_category() {
 	$categories = get_the_category();
@@ -146,8 +145,7 @@ function colibri_blog_posts_print_meta_data( $atts ) {
 			}
 		}
 		if ( $atts['spacer_metadata'] === 'true' ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<div class="left d-block" >' . $left_div . '</div><div class="spacer d-flex" style="margin:auto"></div><div class="right d-block" >' . wp_kses_post($right_div) . '</div>';
+			echo '<div class="left d-block" >' . wp_kses_post($left_div) . '</div><div class="spacer d-flex" style="margin:auto"></div><div class="right d-block" >' . wp_kses_post($right_div) . '</div>';
 		} else {
 			echo '<div class="d-block" >' . wp_kses_post($left_div) . '</div>';
 		}
@@ -240,7 +238,8 @@ function colibri_blog_posts_normal_item( $atts ) {
                     <div class="colibri_post_excerpt">
 						<?php
 						add_filter( 'the_content', 'wpautop' );
-						echo wp_kses_post(the_excerpt());
+						// What the_excerpt() prints ( the_excerpt filters on get_the_excerpt() ), escaped before it is printed.
+						echo wp_kses_post( apply_filters( 'the_excerpt', get_the_excerpt() ) );
 						remove_filter( 'the_content', 'wpautop' );
 						?>
                     </div>
@@ -258,8 +257,8 @@ function colibri_blog_posts_normal_item( $atts ) {
 				if ( $atts['show_title'] === 'true' ) : ?>
                     <div class="colibri_post_title">
                         <a href="<?php the_permalink(); ?>">
-                            <<?php echo $title_type; ?>
-                            > <?php wp_kses_post(the_title()); ?>  </<?php echo $title_type; ?>>
+                            <<?php echo tag_escape( $title_type ); ?>
+                            > <?php echo wp_kses_post( get_the_title() ); ?>  </<?php echo tag_escape( $title_type ); ?>>
                         </a>
                     </div>
 				<?php endif; ?>
@@ -327,7 +326,11 @@ function colibri_blog_posts_shortcode( $attrs ) {
 	);
 //    var_dump($atts);
 
-	$cols_desktop = intval( $atts['columns_desktop'] );
+	// Printed in a style attribute: only a color, otherwise the default color.
+	$atts['placeholder_color'] = colibri_shortcode_css_color( $atts['placeholder_color'], 'rgb(255,127,80)' );
+
+	// At least 1 (0 would divide by zero below).
+	$cols_desktop = max( 1, intval( $atts['columns_desktop'] ) );
 	$post_numbers = ( $atts['posts'] ) ? $atts['posts'] : 12 / $cols_desktop;
 
 	?>
@@ -356,7 +359,7 @@ function colibri_blog_posts_shortcode( $attrs ) {
 				wp_reset_postdata();
 			else:
 				?>
-                <div style="text-align: center; width: 100%"><?php echo __('No posts found', 'colibri-page-builder'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                <div style="text-align: center; width: 100%"><?php echo esc_html__('No posts found', 'colibri-page-builder'); ?></div>
 			<?php
 			endif;
 			?>

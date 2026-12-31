@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function wp_colibri_v1_add_preset($req)
 {
     if(!isset($req['value']) || empty($req['value']) || !$req['value']) {
@@ -10,7 +14,18 @@ function wp_colibri_v1_add_preset($req)
     if(!colibri_user_can_customize()) {
         return new \WP_REST_Response(null, 401);
     }
-    $value = $req['value'];
+    // The preset ( a reusable section ) is JSON data, read back only with json_decode(): it must decode to an
+    // object / array and is stored re-encoded. <, >, & and \ are written as \u escapes ( the same JSON value ),
+    // so the post content filters ( kses ) apply as for any post and leave the stored JSON unchanged.
+    $value = is_string($req['value']) ? json_decode($req['value']) : null;
+    if (!is_object($value) && !is_array($value)) {
+        return new \WP_REST_Response(null, 400);
+    }
+    $value = wp_json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP);
+    if (!is_string($value)) {
+        return new \WP_REST_Response(null, 400);
+    }
+    $value = str_replace('\\\\', '\\u005c', $value);
     $args = array(
         //wp_slash is needed for keeping the double qoutes slashes
         //https://wordpress.stackexchange.com/questions/53336/wordpress-is-stripping-escape-backslashes-from-json-strings-in-post-meta
@@ -18,13 +33,13 @@ function wp_colibri_v1_add_preset($req)
         'post_type' => 'preset',
     );
 
-    $post_id = PostData::disabled_filters_and_run('\wp_insert_post',array($args));
+    $post_id = wp_insert_post($args);
 
     $post = get_post($post_id);
 
     $preset = json_decode($post->post_content, true);
     $preset['id'] = $post->ID;
-    return json_encode($preset);
+    return wp_json_encode($preset);
 }
 
 function wp_colibri_v1_delete_preset($req) {
@@ -34,7 +49,20 @@ function wp_colibri_v1_delete_preset($req) {
     if(!colibri_user_can_customize()) {
         return new \WP_REST_Response(null, 401);
     }
-    $post_id = $req['postId'];
+    $post_id = absint($req['postId']);
+
+    // Only the builder's presets can be deleted here.
+    $post_type = \get_post_type($post_id);
+    if (!in_array($post_type, array('preset', custom_post_type_wp_name('preset')), true)) {
+        return new \WP_REST_Response(null, 404);
+    }
+    // 'preset' is not a registered post type and delete_post is mapped only for registered ones: the presets are
+    // the builder's ( Customizer ) data, deleted by users who can edit the theme options.
+    $can_delete = post_type_exists($post_type) ? current_user_can('delete_post', $post_id) : current_user_can('edit_theme_options');
+    if (!$can_delete) {
+        return new \WP_REST_Response(null, 403);
+    }
+
     $result = wp_delete_post($post_id);
     if($result) {
 	    return  new \WP_REST_Response(null, 204);

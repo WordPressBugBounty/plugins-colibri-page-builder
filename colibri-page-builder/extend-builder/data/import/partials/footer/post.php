@@ -1,4 +1,4 @@
-<?php namespace ExtendBuilder; load_file_value('partial_data', array (
+<?php namespace ExtendBuilder; if ( ! defined( 'ABSPATH' ) ) { exit; } load_file_value('partial_data', array (
   'partial' => 
   array (
     'id' => 13,
@@ -37,8 +37,7 @@
                 <!---->
                 <div data-colibri-id="13-f5" class="style-53 style-local-13-f5 position-relative h-element">
                   <!---->
-                  <div class="h-global-transition-all">[colibri_copyright]© {year} {site-name}. Created for free using WordPress and
-                    <a target="_blank" href="https://colibriwp.com">Colibri</a>[/colibri_copyright]</div>
+                  <div class="h-global-transition-all">[colibri_copyright][/colibri_copyright]</div>
                 </div>
               </div>
             </div>

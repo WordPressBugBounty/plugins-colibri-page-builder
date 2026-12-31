@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_shortcode( 'colibri_post_title', '\ExtendBuilder\colibri_post_title' );
 add_shortcode( 'colibri_post_content', '\ExtendBuilder\colibri_post_content' );
 add_shortcode( 'colibri_post_excerpt', '\ExtendBuilder\colibri_post_excerpt' );
@@ -79,8 +83,10 @@ add_shortcode( 'colibri_post_meta_author_content', function () {
 	return esc_html(get_the_author_meta( 'display_name', get_the_author_meta( 'ID' ) ));
 } );
 
+// The time and date formats ( and the filter below ) may wrap parts in inline markup ( "<span>j</span> F" ):
+// keep the markup the post content allows, without scripts or event handlers.
 add_shortcode( 'colibri_post_meta_time_content', function () {
-	return get_the_time();
+	return wp_kses_post( get_the_time() );
 } );
 
 add_shortcode( 'colibri_post_meta_date_content', function ( $atts ) {
@@ -88,7 +94,7 @@ add_shortcode( 'colibri_post_meta_date_content', function ( $atts ) {
     $format =  apply_filters( 'colibri_post_meta_date_content', $atts['date_format'] );
     $date =  get_the_date( $format);
     $content = apply_filters( 'colibri_post_meta_date_content_output', $date, $format);
-    return $content;
+    return wp_kses_post( $content );
 } );
 
 
@@ -123,7 +129,7 @@ function colibri_post_categories( $attrs = array() ) {
 			);
 		}
 	} else {
-		$html .= sprintf( '<span class="d-inline-block colibri-post-category">%s</span>', __('No Category', 'colibri-page-builder') );
+		$html .= sprintf( '<span class="d-inline-block colibri-post-category">%s</span>', esc_html__('No Category', 'colibri-page-builder') );
 	}
 
 	return $html;
@@ -143,14 +149,15 @@ function colibri_post_tags( $attrs = array() ) {
 	}
 	if ( $tags ) {
 		foreach ( $tags as $tag ) {
-			$tag_link       = get_tag_link( $tag->term_id );
+			$tag_link       = esc_url( get_tag_link( $tag->term_id ) );
 			$sanitized_name = esc_html($tag->name);
+			$tag_title      = esc_attr( $tag->name . ' Tag' );
 
-			$html .= "<a class=\"d-inline-block colibri-post-tag\" href=\"{$tag_link}\" title=\"{$sanitized_name} Tag\">";
+			$html .= "<a class=\"d-inline-block colibri-post-tag\" href=\"{$tag_link}\" title=\"{$tag_title}\">";
 			$html .= "{$sanitized_name}</a>";
 		}
 	} else {
-		$html .= sprintf( '<span class="d-inline-block colibri-post-tag">%s</span>', __('No Tag', 'colibri-page-builder') );
+		$html .= sprintf( '<span class="d-inline-block colibri-post-tag">%s</span>', esc_html__('No Tag', 'colibri-page-builder') );
 	}
 
 	return $html;
@@ -216,9 +223,9 @@ function colibri_post_title( $attrs = array() ) {
 	$title_tempalte = '<a href="%1$s"><%2$s class="%4$s">%3$s</%2$s></a>';
 
 	return sprintf( $title_tempalte,
-		get_the_permalink(),
+		esc_url( get_the_permalink() ),
 		$heading_type,
-		get_the_title(),
+		wp_kses_post( get_the_title() ),
 		esc_attr($atts['classes'])
 	);
 

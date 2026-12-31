@@ -6,7 +6,6 @@ namespace ColibriWP\PageBuilder\DemoImport\Hooks;
 use WC_Install;
 use WP_Post;
 use function ExtendBuilder\array_get_value;
-use function ExtendBuilder\custom_post_type_wp_name;
 use function ExtendBuilder\post_types;
 
 class ImportContentHook extends ImportHook
@@ -29,19 +28,6 @@ class ImportContentHook extends ImportHook
 		add_action('extendthemes-ocdi/before_content_import', array($this, 'beforeImport'));
 		add_filter('wxr_importer.pre_process.post', array($this, 'setMappingTransients'), 10, 4);
 		add_filter('wxr_importer.pre_process.term', array($this, 'setTermMappingTransients'), 10, 2);
-		add_filter('wp_import_post_data_processed', array($this, 'slashJSONPostContent'));
-	}
-
-
-	public function slashJSONPostContent($data)
-	{
-
-
-		if ($data['post_content'] && strpos($data['post_type'], custom_post_type_wp_name('json')) !== false) {
-			$data['post_content'] = wp_slash($data['post_content']);
-		}
-
-		return $data;
 	}
 
 	public function beforeImport($data)
@@ -198,22 +184,19 @@ class ImportContentHook extends ImportHook
 	private function processBatch($batch)
 	{
 		global $wpdb;
-		$self  = $this;
-		$guids = array_map(function ($guid) use ($wpdb, $self) {
-			$wpdb->escape_by_ref($guid);
+		// Each GUID in its three stored forms, passed as prepared placeholders.
+		$guids = array();
+		foreach (array_keys($batch) as $guid) {
+			$guids[] = (string) $guid;
+			$guids[] = $this->escapeGUID($guid);
+			$guids[] = $this->escapeGUID2($guid);
+		}
+		if (!$guids) {
+			return array();
+		}
 
-			$guid_escaped = $self->escapeGUID($guid);
-			$wpdb->escape_by_ref($guid_escaped);
-
-			$guid_escaped_2 = $self->escapeGUID2($guid);
-			$wpdb->escape_by_ref($guid_escaped_2);
-
-			return "'{$guid}' , '$guid_escaped', '$guid_escaped_2'";
-		}, array_keys($batch));
-		$query = "SELECT ID AS id, guid FROM $wpdb->posts WHERE guid IN (" . implode(",", $guids) . ")";
-
-        //phpcs:ignore 	WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.NoCaching, 	WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$entities = $wpdb->get_results($query);
+        //phpcs:ignore 	WordPress.DB.DirectDatabaseQuery.NoCaching, 	WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$entities = $wpdb->get_results($wpdb->prepare("SELECT ID AS id, guid FROM $wpdb->posts WHERE guid IN (" . implode(',', array_fill(0, count($guids), '%s')) . ")", $guids));
 
 		$map = array();
 
@@ -310,7 +293,7 @@ class ImportContentHook extends ImportHook
 					if (isset($menuItem->classes) && !empty($menuItem->classes) && is_array($menuItem->classes)) {
 						$classes = implode(" ", $menuItem->classes);
 					}
-					$newURL = str_replace($source_url_base, $blog_url, $menuItem->url);
+					$newURL = $this->mapSourceURL($menuItem->url, $source_url_base, $blog_url);
 					wp_update_nav_menu_item($term->term_id, $menuItem->ID, array(
 						'menu-item-object-id'   => $menuItem->object_id,
 						'menu-item-object'      => $menuItem->object,
@@ -331,6 +314,66 @@ class ImportContentHook extends ImportHook
 		}
 	}
 
+
+	/**
+	 * The address on this site of a link to the demo site. A link to a page of the demo goes to the permalink of
+	 * the imported page ( its address depends on the permalink structure of the site ), with the query and the
+	 * #fragment of the link; a link to the demo's home goes to the site's home. Any other link keeps its path,
+	 * with the site's base instead of the demo's.
+	 *
+	 * @param string $url             link that starts with $source_url_base.
+	 * @param string $source_url_base address of the demo site, without the trailing slash.
+	 * @param string $blog_url        address of this site, without the trailing slash.
+	 *
+	 * @return string
+	 */
+	private function mapSourceURL($url, $source_url_base, $blog_url)
+	{
+		$fallback = str_replace($source_url_base, $blog_url, $url);
+		$rest     = (string) substr($url, strlen($source_url_base));
+
+		if ($source_url_base === '' || ($rest !== '' && strpos('/?#', $rest[0]) === false)) {
+			return $fallback;
+		}
+
+		$fragment = '';
+		$position = strpos($rest, '#');
+		if ($position !== false) {
+			$fragment = substr($rest, $position);
+			$rest     = substr($rest, 0, $position);
+		}
+
+		$query    = '';
+		$position = strpos($rest, '?');
+		if ($position !== false) {
+			$query = substr($rest, $position + 1);
+			$rest  = substr($rest, 0, $position);
+		}
+
+		$path = trim($rest, '/');
+		if ($path === '') {
+			$target = home_url('/');
+		} else {
+			$target = '';
+			foreach (array('page', 'post') as $post_type) {
+				$post = get_page_by_path($path, OBJECT, $post_type);
+				if ($post && $post->post_type === $post_type && $post->post_status === 'publish') {
+					$target = get_permalink($post);
+					break;
+				}
+			}
+
+			if (!$target) {
+				return $fallback;
+			}
+		}
+
+		if ($query !== '') {
+			$target .= (strpos($target, '?') === false ? '?' : '&') . $query;
+		}
+
+		return $target . $fragment;
+	}
 
 	private function postProcessJSONTransient()
 	{
@@ -432,7 +475,7 @@ class ImportContentHook extends ImportHook
 				$json_transients = $this->getGlobalTransient('json_transient', array());
 				foreach ($meta as $meta_item) {
 					if ($meta_item['key'] === "extend_builder") {
-						$value                       = unserialize($meta_item['value']);
+						$value                       = unserialize($meta_item['value'], array('allowed_classes' => false));
 						$json_transients[$post_id] = intval($value['json']);
 						$this->setGlobalTransient('json_transient', $json_transients);
 						break;

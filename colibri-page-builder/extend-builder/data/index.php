@@ -1,12 +1,17 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 require_once __DIR__.'/defaults.php';
 require_once __DIR__.'/options/index.php';
 require_once __DIR__.'/customizer.php';
 require_once __DIR__.'/post-data.php';
 require_once __DIR__.'/theme-data.php';
 require_once __DIR__.'/data.php';
+require_once __DIR__.'/copyright-template.php';
 require_once __DIR__.'/import.php';
-require_once __DIR__.'/export.php';
+// export.php (development export of the default partials) is loaded by admin/index.php, which the build empties.
 require_once __DIR__.'/migration/index.php';
 require_once __DIR__.'/theme-data-access.php';

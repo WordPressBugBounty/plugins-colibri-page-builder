@@ -4,6 +4,10 @@ namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\PageBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class Regenerate
 {
 	public static function schedule()
@@ -22,7 +26,9 @@ class Regenerate
 			add_action('admin_print_footer_scripts', 'ExtendBuilder\Regenerate::printScript');
 		} else {
 			add_action('wp_enqueue_scripts', 'ExtendBuilder\Regenerate::enqueueScripts');
-			add_action('print_footer_scripts', 'ExtendBuilder\Regenerate::printScript');
+			// wp_print_footer_scripts, not the print_footer_scripts filter ( deprecated in WP 7.2 ): priority 20 runs
+			// after the footer scripts, so renderer.js is loaded before this script calls it.
+			add_action('wp_print_footer_scripts', 'ExtendBuilder\Regenerate::printScript', 20);
 		}
 	}
 
@@ -66,7 +72,7 @@ class Regenerate
 				<div class="colibri-display-table">
 
 					<div class="colibri-display-table-cell">
-						<img src="<?php echo \ColibriWP\PageBuilder\PageBuilder::instance()->rootURL(); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>/assets/logo.jpg">
+						<img src="<?php echo esc_url(\ColibriWP\PageBuilder\PageBuilder::instance()->rootURL() . '/assets/logo.jpg'); ?>">
 					</div>
 					<div class="colibri-display-table-cell">
 						<h2><?php echo esc_html($theme_name); ?> design has been successfully imported!</h2>
@@ -112,12 +118,9 @@ class Regenerate
 
 	public static function check()
 	{
+		// No request parameter changes the state here: the regeneration ends with the builder's save
+		// ( api/partials.php ) and stops after three tries ( checked_too_many_times() ).
 		if (colibri_user_can_customize()) {
-            //phpcs:ignore  WordPress.Security.NonceVerification.Recommended
-			if (isset($_REQUEST['colibri_page_builder_regenerate_unset'])) {
-				self::end();
-			}
-
 			if (!self::doing_ajax() && self::isRequired() && !self::checked_too_many_times()) {
 				self::init();
 			}
@@ -145,21 +148,21 @@ class Regenerate
 
 		?>
 		<script>
-			var _extendBuilderWPData = <?php echo json_encode((object) apply_filters(
+			var _extendBuilderWPData = <?php echo wp_json_encode((object) apply_filters(
 											'extendbuilder_wp_data',
 											array(
 												'defaults'   => array(),
 												'plugin_url' => PageBuilder::instance()->rootURL(),
 											)
 										)); ?>;
-			var _colibriAllPartialsExport = <?php echo "'" . export_colibri_data(array("exclude_generated" => true), true) . "'";//phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>;
+			var _colibriAllPartialsExport = <?php echo wp_json_encode( (string) export_colibri_data(array("exclude_generated" => true), true) ); ?>;
 			document.addEventListener("DOMContentLoaded", function() {
 				colibriVirtual.renderer.generate(_colibriAllPartialsExport, {}).then(function() {
 					try {
-						var generatorCallback = <?php echo json_encode(static::getGeneratorCallback()); ?>;
+						var generatorCallback = <?php echo wp_json_encode(static::getGeneratorCallback()); ?>;
 						if (generatorCallback === 'customizer') {
 							setTimeout(function() {
-								window.location = <?php echo json_encode(admin_url("/customize.php")); ?>;
+								window.location = <?php echo wp_json_encode(admin_url("/customize.php")); ?>;
 							}, 2000);
 							return;
 						}
@@ -198,7 +201,7 @@ class Regenerate
 				'shortcode'
 			), $ver, true);
 		} else {
-			wp_enqueue_script('colibri-regenerate-theme', devUrl("renderer.js"), array('shortcode'));
+			wp_enqueue_script('colibri-regenerate-theme', devUrl("renderer.js"), array('shortcode'), $ver, false);
 		}
 	}
 }

@@ -1,6 +1,10 @@
 <?php
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function shortcode_render_can_apply_forminator_filters( $shortcode ) {
 	if ( ! class_exists( "Forminator_Render_Form" ) ) {
 		return false;
@@ -26,9 +30,8 @@ add_action( 'colibri_page_builder/customizer/before_render_shortcode', function 
 		}
 		$form_id = $matches[1];
 
-		remove_all_actions( 'wp_enqueue_scripts' );
-		remove_all_actions( 'wp_print_footer_scripts' );
-		remove_all_actions( 'wp_print_styles' );
+		// Put back after the refresh ( filters.php ).
+		colibri_shortcode_preview_detach_asset_hooks();
 
 		$form_class = null;
 		//old

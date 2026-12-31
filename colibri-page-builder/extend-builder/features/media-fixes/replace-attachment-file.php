@@ -2,13 +2,23 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * Swaps the file behind an existing media library attachment while keeping
  * its attachment ID, URL and filename untouched, then regenerates the
  * registered image sizes so cropped/resized copies match the new file.
+ *
+ * Runs only when an admin asks for it from the notice ( WritingHandImageFix ),
+ * never automatically. wp.org closure notice 2026-12-08, #14.
  */
 class MediaFileReplace
 {
+    /** Folder under wp_upload_dir() where the new file is staged before it is moved over the attachment. */
+    const STAGING_DIR = 'colibri-page-builder';
+
     public static function findAttachmentIdByFilename($filename)
     {
         global $wpdb;
@@ -17,6 +27,9 @@ class MediaFileReplace
         // with this filename - e.g. a "cropped-<filename>" derivative from
         // this plugin's own image cropper. Requiring a real path boundary
         // (the whole value, or right after a "/") excludes that.
+        // No WP API looks an attachment up by file path with a path boundary
+        // (attachment_url_to_postid() runs the same kind of direct query).
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $attachment_id = $wpdb->get_var($wpdb->prepare(
             "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND (meta_value = %s OR meta_value LIKE %s) ORDER BY post_id ASC LIMIT 1",
             $filename,
@@ -26,41 +39,70 @@ class MediaFileReplace
         return $attachment_id ? (int) $attachment_id : 0;
     }
 
+    /**
+     * The WP_Filesystem API in direct mode, for the uploads folder. Core writes media files with PHP directly
+     * ( wp_handle_upload(), the image editors ) whatever get_filesystem_method() says, because that method checks
+     * the owner of the plugin files, not whether PHP can write in the uploads folder: on hosts where the plugin
+     * files belong to another user it asks for FTP credentials, while media uploads keep working. replace() checks
+     * that the uploads folder is writable first.
+     *
+     * @return \WP_Filesystem_Direct
+     */
+    public static function filesystem()
+    {
+        if (!class_exists('WP_Filesystem_Direct')) {
+            require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+            require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+        }
+
+        return new \WP_Filesystem_Direct(null);
+    }
+
+    /**
+     * @return true|\WP_Error
+     */
     public static function replace($attachment_id, $replacement_path)
     {
         if (!file_exists($replacement_path)) {
-            return false;
+            return new \WP_Error('missing_replacement', __('the new image is missing from the plugin files.', 'colibri-page-builder'));
         }
 
         $target_path = get_attached_file($attachment_id);
 
-        // wp_is_writable() (unlike native is_writable(), unreliable for
-        // directories on Windows) lets us bail on a read-only uploads dir
-        // before attempting anything, rather than a copy() failure later.
         if (!$target_path || !wp_is_writable(dirname($target_path))) {
-            return false;
+            return new \WP_Error('not_writable', __('the folder of the image in the Media Library is not writable.', 'colibri-page-builder'));
         }
 
-        // Stage the new file before touching anything old - if this copy
-        // fails, the attachment is left completely untouched.
-        $staged_path = $target_path . '.new-' . uniqid();
+        $filesystem = self::filesystem();
 
-        if (!copy($replacement_path, $staged_path)) {
-            return false;
+        // Stage the new file before touching anything old - if this copy
+        // fails, the attachment is left completely untouched. The staging
+        // folder is the plugin's own folder in the uploads directory.
+        $uploads     = wp_upload_dir();
+        $staging_dir = trailingslashit($uploads['basedir']) . self::STAGING_DIR;
+        if (!wp_mkdir_p($staging_dir)) {
+            return new \WP_Error('not_writable', __('the uploads folder is not writable.', 'colibri-page-builder'));
+        }
+        $staged_path = trailingslashit($staging_dir) . 'replace-' . wp_generate_password(20, false) . '.tmp';
+
+        // The file permissions WP_Filesystem() would use ( FS_CHMOD_FILE ).
+        $mode = defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : ((is_file(ABSPATH . 'index.php') ? fileperms(ABSPATH . 'index.php') & 0777 : 0) | 0644);
+
+        if (!$filesystem->copy($replacement_path, $staged_path, true, $mode)) {
+            $filesystem->delete($staged_path);
+            return new \WP_Error('copy_failed', __('the new image could not be copied into the uploads folder.', 'colibri-page-builder'));
         }
 
         // What core itself uses when trashing an attachment: removes every
         // generated size, backup size and the original file via
-        // wp_delete_file_from_directory() (directory-scoped, filterable)
-        // rather than a raw unlink(). Skipped entirely if metadata hasn't
-        // been written yet (e.g. this ran while a manual upload's size
-        // generation was still in flight) - there's nothing to clean up in
-        // that case, and handing core an empty/guessed shape is exactly
-        // what it doesn't expect. Also wrapped: core's own loop over
+        // wp_delete_file_from_directory() (directory-scoped, filterable).
+        // The old generated sizes show the original image, so they go too
+        // (no backup is kept: the original image is the one being removed).
+        // Skipped if metadata hasn't been written yet - there's nothing to
+        // clean up in that case. Also wrapped: core's own loop over
         // $meta['sizes'] throws a fatal TypeError on real sites where a
         // size entry isn't shaped as expected (e.g. written by another
-        // plugin) - leaving old size files as harmless clutter beats that
-        // bubbling up through admin_init and breaking wp-admin.
+        // plugin) - leaving old size files as clutter beats a fatal error.
         $old_metadata = wp_get_attachment_metadata($attachment_id);
         $backup_sizes = get_post_meta($attachment_id, '_wp_attachment_backup_sizes', true);
 
@@ -68,22 +110,24 @@ class MediaFileReplace
             try {
                 wp_delete_attachment_files($attachment_id, (array) $old_metadata, (array) $backup_sizes, $target_path);
             } catch (\Throwable $e) {
-                error_log('WritingHandImageFix: wp_delete_attachment_files failed for attachment ' . $attachment_id . ': ' . $e->getMessage());
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('WritingHandImageFix: wp_delete_attachment_files failed for attachment ' . $attachment_id . ': ' . $e->getMessage());
+                }
             }
         }
 
-        // rename() is atomic on a POSIX filesystem - no window where a
-        // reader sees a missing file, unlike overwriting via copy(). The
-        // fallback only matters if the delete above didn't fully succeed.
-        if (!@rename($staged_path, $target_path)) {
-            if (!copy($staged_path, $target_path)) {
-                @unlink($staged_path);
-                return false;
-            }
-            @unlink($staged_path);
+        // WP_Filesystem_Direct::move() renames ( atomic on the same file
+        // system ) and falls back to copy + delete; overwrite = true covers
+        // the case where the delete above did not remove the old file.
+        if (!$filesystem->move($staged_path, $target_path, true)) {
+            $filesystem->delete($staged_path);
+            return new \WP_Error('move_failed', __('the new image could not be written over the old one.', 'colibri-page-builder'));
         }
 
-        require_once ABSPATH . 'wp-admin/includes/image.php';
+        if (!function_exists('wp_generate_attachment_metadata')) {
+            require_once ABSPATH . 'wp-admin/includes/image.php';
+        }
 
         // Without this, a replacement image above the "big image" threshold
         // gets scaled into a "-scaled" copy and _wp_attached_file repointed
@@ -92,10 +136,8 @@ class MediaFileReplace
         $metadata = wp_generate_attachment_metadata($attachment_id, $target_path);
         remove_filter('big_image_size_threshold', '__return_false');
 
-        // Full-size file is already correct either way; don't report
-        // success if metadata generation failed, so it gets retried.
         if (!$metadata) {
-            return false;
+            return new \WP_Error('metadata_failed', __('the image sizes could not be generated.', 'colibri-page-builder'));
         }
 
         wp_update_attachment_metadata($attachment_id, $metadata);

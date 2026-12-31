@@ -30,7 +30,8 @@ class FileThemeData
     const FS_OPTION_NAME = 'colibri_page_builder_use_fs';
     const FS_OPTION_FS_ERROR = 'colibri_page_builder_fs_error';
 
-    const PREFIX = '<?php //';
+    // Files written before 1.0.422 start with this marker; it is removed when they are read. New files are plain JSON.
+    const LEGACY_PREFIX = '<?php //';
     private $files_dir = "colibri";
 
     public  function canWriteToFs()
@@ -46,8 +47,8 @@ class FileThemeData
     }
 
     public function generateUniqId() {
-        //phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand
-        return dechex(mt_rand())."-".dechex(mt_rand())."-".dechex(mt_rand())."-".dechex(mt_rand());
+        // Cryptographically random, unguessable file name part (32 hex characters).
+        return bin2hex(random_bytes(16));
     }
 
     public  function enable()
@@ -132,6 +133,11 @@ class FileThemeData
             $old_content = $this->get($old_file);
             $this->set($old_content);
         }
+
+        // The old file name ends in .php; once its data is in the new file, it is removed.
+        if (file_exists($old_file) && file_exists($new_file)) {
+            wp_delete_file($old_file);
+        }
     }
 
     public function get($file_path_ = false)
@@ -139,7 +145,9 @@ class FileThemeData
         $file_path = $file_path_ ? $file_path_ : $this->file_path();
         $content = @file_get_contents($file_path);
         if ($content !== false) {
-            $content = str_replace(self::PREFIX, '', $content);
+            if (strpos($content, self::LEGACY_PREFIX) === 0) {
+                $content = substr($content, strlen(self::LEGACY_PREFIX));
+            }
             return json_decode($content, true);
         }
         return [];
@@ -174,7 +182,8 @@ class FileThemeData
         try {
             $this->protectFolder();
             $this->backup();
-            file_put_contents($this->file_path(), self::PREFIX . json_encode($value));
+            // Plain JSON, no code: wp.org review 2026-12-21, Writing data to disallowed or incorrect locations.
+            file_put_contents($this->file_path(), wp_json_encode($value));
         } catch ( Exception $e ) {
         }
     }

@@ -1,568 +1,103 @@
-=== Colibri Page Builder ===
+=== Colibri Page Builder  ===
 
 Contributors: ExtendThemes
-Tags:  page builder, editor, landing page, drag-and-drop, colibri, visual editor, wysiwyg, design, website builder, landing page builder, front-end builder
-Stable tag: 1.0.392
+Tags: page builder, drag-and-drop, landing page, visual editor, website builder
+Stable tag: 1.0.432
 Requires at least: 5.6
-Tested up to: 7.1
+Tested up to: 7.2
+Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
+
+Drag and drop page builder for the ColibriWP theme and its child themes.
 
 == Description ==
 
 Colibri Page Builder adds drag and drop page builder functionality to the ColibriWP theme.
 
+== External services ==
+
+This plugin connects to the external services listed below. None of them needs an account. Every request made from the server carries the standard WordPress HTTP user agent (the WordPress version and the site URL) and the server's IP address; requests made from the browser carry the visitor's IP address and browser user agent, as any web request does.
+
+**ColibriWP demo sites catalogue (app.colibriwp.com)**
+
+Used to show the list of demo sites that can be imported from the plugin's demo import screen. Only when an administrator opens the Demo Sites screen (or starts an import) and the stored list is older than 24 hours, the plugin requests https://app.colibriwp.com/api/project/demo-sites?edition=free and saves the answer in the database. No other data is sent, and no request is made from other admin pages.
+
+When an administrator imports a demo site, the demo files (content, widgets and Customizer settings) are downloaded from ColibriWP's storage on Amazon S3 (colibri-demo-sites.s3.us-west-2.amazonaws.com), the images used by the demo are downloaded into the Media Library, and the plugins that the demo needs are installed from WordPress.org. The demo screen shows preview images from static.colibriwp.com, and the "Preview" link opens the demo on colibriwp-work.colibriwp.com. Nothing is sent besides the requests for these files.
+
+While a demo is imported, the images it uses are copied into the Media Library: the demo's own images from colibriwp-work.colibriwp.com, and the images that the demo's pages and styles take from content.colibriwp.com and static.colibriwp.com. The imported pages and styles then use the local copies, so the site's visitors do not load these images from those servers. The images are downloaded by the server, during the import only, and nothing is sent besides the image requests. Only if an image cannot be copied (for example when its download fails) does it keep its original address (it is then listed in the import log); until it is replaced, the pages that show it load it from colibriwp-work.colibriwp.com, content.colibriwp.com or static.colibriwp.com in the visitor's browser, which sends the visitor's IP address and browser user agent to that server, as any image request does.
+
+**ColibriWP content service (content.colibriwp.com)**
+
+Used for the section library of the Colibri editor and for the images of predesigned sections. When the editor loads its section library, the browser requests the library data from content.colibriwp.com together with the plugin version; the preview images of the sections in the library are loaded from content.colibriwp.com. When a predesigned section or a theme's starter content that uses ColibriWP images is added to the site, the plugin downloads those images from content.colibriwp.com and saves them in the Media Library. No other data is sent.
+
+**ColibriWP default content (colibriwp.com/defaults/)**
+
+Only used when the active theme enables it (through the colibri_page_builder/remote_import_slug filter). When the theme's front page design is imported, the plugin requests the default content for that design from colibriwp.com/defaults/, sending the theme's import slug, the front page design and the identifier of the requested content. No other data is sent.
+
+These services, including the demo files stored on Amazon S3, are provided by ColibriWP (Extend Studio): [Terms of Use](https://colibriwp.com/terms-of-use/), [Privacy Policy](https://colibriwp.com/privacy-policy/).
+
+**Google Fonts (fonts.googleapis.com, fonts.gstatic.com)**
+
+On the public site, nothing is loaded from Google Fonts by default: the fonts chosen in the editor are served from the site's own server, from the uploads folder (`wp-content/uploads/fonts/colibri-page-builder/`, or `wp-content/uploads/colibri-google-fonts-cache/` on WordPress versions without the font API added in 6.5), and visitors' browsers do not contact Google. This applies to new sites and to sites updated from an earlier version. To get these files, the site's server downloads the font stylesheet from fonts.googleapis.com and the font files from fonts.gstatic.com, sending only the font family names and weights, the server's IP address and a browser user agent string (needed to receive WOFF2 files; it does not contain the site URL). This happens in the background (WP-Cron): when an administrator saves the design in the editor, imports a demo site, or downloads the theme's design from the theme's start screen, and otherwise starting with the first page view after the plugin is installed or updated; a font that has not been copied yet is downloaded by the server the first time a page that uses it is viewed. If a font cannot be copied (for example when the uploads folder is not writable), the pages show the fallback fonts of the design instead, nothing is requested from Google in the visitors' browsers, and administrators see a notice with a "Try again" button.
+
+Visitors' browsers load the fonts from fonts.googleapis.com and fonts.gstatic.com only if an administrator turns on "Load fonts from Google" in the editor (Google Fonts panel). This option is off by default; when it is on, Google receives each visitor's IP address and browser user agent.
+
+In the admin area, while an administrator designs the site: the editor's font picker loads the fonts it lists from Google Fonts so they can be previewed while fonts are chosen, and in the Customizer preview the fonts used by the site's design are loaded from Google Fonts by the editor's font loader (the site's own font stylesheet in the preview follows the public site: local, unless "Load fonts from Google" is on). These requests are made by the administrator's browser and send the administrator's IP address and browser user agent to Google; they are not made for the site's visitors. The fonts of the editor interface itself (Roboto and Material Icons, used by the Customizer controls and the Customizer preview) are included in the plugin and loaded from the site, not from Google.
+
+Google Fonts is provided by Google: [Terms of Service](https://policies.google.com/terms), [Privacy Policy](https://policies.google.com/privacy), [Google Fonts privacy FAQ](https://developers.google.com/fonts/faq/privacy).
+
+**YouTube (www.youtube.com, www.youtube-nocookie.com, img.youtube.com)**
+
+Used only on the pages where a YouTube video was added. When a section or the hero has a video background with a YouTube video, the visitor's browser loads the YouTube IFrame Player API (https://www.youtube.com/iframe_api) and the video player from youtube.com as soon as the page is viewed (the same happens in the Customizer preview while an administrator edits such a section). When a visitor opens a YouTube video in the lightbox (popup), the player is loaded from www.youtube-nocookie.com, and the YouTube IFrame Player API is loaded too if the lightbox shows more than one item (to move to the next item when the video ends); when the lightbox shows its thumbnails, the thumbnail of a YouTube video is loaded from img.youtube.com. YouTube receives the visitor's IP address and browser user agent. Pages without a YouTube video do not contact YouTube. YouTube is provided by Google: [Terms of Service](https://www.youtube.com/t/terms), [Privacy Policy](https://policies.google.com/privacy).
+
+**Vimeo (player.vimeo.com)**
+
+Used only on the pages where a Vimeo video was added, and only when a visitor opens that video in the lightbox (popup): the video player is loaded from player.vimeo.com, and the Vimeo Player API (https://player.vimeo.com/api/player.js) is loaded too if the lightbox shows more than one item (to move to the next item when the video ends). Nothing is loaded from Vimeo before the visitor opens the video. Vimeo receives the visitor's IP address and browser user agent. Vimeo: [Terms of Service](https://vimeo.com/terms), [Privacy Policy](https://vimeo.com/privacy).
+
+**WordPress.org plugin information (api.wordpress.org)**
+
+Used to check whether the plugins that the theme recommends (in the theme's admin page and in the Customizer) can run on the site's WordPress and PHP versions, so that only compatible plugins are offered. In the admin area only, the site's server requests https://api.wordpress.org/plugins/info/1.0/{plugin}.json for each recommended plugin, at most once a day per plugin, and keeps only the required WordPress and PHP versions from the answer. The request carries the standard WordPress HTTP user agent (the WordPress version and the site URL). WordPress.org: [Privacy Policy](https://wordpress.org/about/privacy/).
+
+== Source Files ==
+
+The JavaScript and CSS files in `extend-builder/assets/static/` (the editor and front-end bundles in `js/` and `css/`, `svg-icons.js` and `web-fonts.js`) are compiled with webpack from human-readable source code. The source code of these files and the build tools are available on GitHub (the PHP code is included in the plugin as is):
+
+📂 [GitHub Repository](https://github.com/extendthemes/colibri-editor-public)
+
+To build these files from the source:
+
+1. Install Node.js 9.5.0 (see `.nvmrc`).
+2. Run `npm install` (exact dependency versions are locked in `npm-shrinkwrap.json`).
+3. Run `npm run generate-bundle`.
+4. Run `npm run build -- --free`.
+5. Copy the generated `dist/static/` folder to `extend-builder/assets/static/` in the plugin.
+
+`svg-icons.js` is generated from the SVG icon sets in `build/scripts/split-svg-to-js-object/` and `web-fonts.js` is the Google Fonts list (JSON data). The third-party libraries bundled in `vendor.js` are listed with their exact versions in `package.json` and `npm-shrinkwrap.json`, and with their licenses in `third-party-licenses.txt`. fancyBox (3.5.7) is included as a distribution file; its version and source are in the file's header. `fancybox/jquery.fancybox.min.js` has a small security change; its readable source is `fancybox/jquery.fancybox.js`, next to it.
+
 == License ==
 
-Unless otherwise specified, all the theme files and scripts are licensed under GNU General Public License.
-The exceptions to this license are as follows:
-
-
-The exceptions to this license are as follows:
-
-*   bem-sass - https://github.com/jaeseungyum/bem-sass
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   blob-util - https://github.com/nolanlawson/blob-util#readme
-    Licensed under the Apache-2.0 license (https://www.apache.org/licenses/LICENSE-2.0)
-
-*   clean-deep - https://github.com/nunofgs/clean-deep
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   desandro-matches-selector -
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   domready - https://github.com/ded/domready
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   ev-emitter - https://github.com/metafizzy/ev-emitter#readme
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   outlayer - https://github.com/metafizzy/outlayer
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   vue-directive-tooltip - https://github.com/hekigan/vue-directive-tooltip#readme
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   vue-svgicon - https://github.com/MMF-FE/vue-svgicon#readme
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   Ionicons - https://ionicons.com
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   Icon by Font Awesome (https://fontawesome.com)
-    Licensed under the CC BY 4.0 license (https://fontawesome.com/license/free)
-
-*   Icons8 Line Awesome (https://github.com/icons8/line-awesome)
-    Licensed under the MIT  license (https://opensource.org/licenses/MIT)
-
-*   Kube.CSS & JS Framework - http://imperavi.com/kube/
-    Copyright (c) 2009-2017, Imperavi LLC.
-    Licensed under the MIT license (https://opensource.org/licenses/MIT)
-
-*   Framework - Bootstrap
-    Licensed Under MIT license ( https://opensource.org/licenses/MIT)
-
-*   axios - https://github.com/axios/axios
-    Licensed under the MIT license (https://github.com/axios/axios/raw/master/LICENSE)
-
-*   bem-cn - https://github.com/albburtsev/bem-cn
-    Licensed under the MIT license (https://github.com/albburtsev/bem-cn/raw/master/LICENSE)
-
-*   blob-util - https://github.com/nolanlawson/blob-util
-    Licensed under the Apache-2.0 license (https://github.com/nolanlawson/blob-util/raw/master/LICENSE)
-
-*   change-case - https://github.com/blakeembrey/change-case
-    Licensed under the MIT license (https://github.com/blakeembrey/change-case/raw/master/LICENSE)
-
-*   clean-deep - https://github.com/nunofgs/clean-deep
-    Licensed under the MIT license (https://github.com/nunofgs/clean-deep/raw/master/LICENSE)
-
-*   countup.js - https://github.com/inorganik/countUp.js
-    Licensed under the MIT license (https://github.com/inorganik/countUp.js/raw/master/LICENSE.md)
-
-*   countup - https://github.com/inorganik/countUp.js
-    Licensed under the MIT license (https://github.com/inorganik/countUp.js/raw/master/LICENSE.md)
-
-*   cssobj-core - https://github.com/cssobj/cssobj-core
-    Licensed under the MIT license (https://github.com/cssobj/cssobj-core)
-
-*   cssobj-plugin-cssom - https://github.com/cssobj/cssobj-plugin-cssom
-    Licensed under the MIT license (https://github.com/cssobj/cssobj-plugin-cssom)
-
-*   deepdash-es - https://github.com/YuriGor/deepdash
-    Licensed under the MIT license (https://github.com/YuriGor/deepdash)
-
-*   dnd-core - https://github.com/react-dnd/react-dnd
-    Licensed under the BSD-3-Clause license (https://github.com/react-dnd/react-dnd/raw/master/LICENSE)
-
-*   dragula - https://github.com/bevacqua/dragula
-    Licensed under the MIT license (https://github.com/bevacqua/dragula/raw/master/license)
-
-*   element-ui - https://github.com/ElemeFE/element
-    Licensed under the MIT license (https://github.com/ElemeFE/element/raw/master/LICENSE)
-
-*   escape-string-regexp - https://github.com/sindresorhus/escape-string-regexp
-    Licensed under the MIT license (https://github.com/sindresorhus/escape-string-regexp/raw/master/license)
-
-*   eslint-config-airbnb - https://github.com/airbnb/javascript
-    Licensed under the MIT license (https://github.com/airbnb/javascript/raw/master/LICENSE.md)
-
-*   firebase-firestore-fields - https://github.com/invertase/firebase-firestore-fields
-    Licensed under the APACHE-2.0 license (https://github.com/invertase/firebase-firestore-fields/raw/master/LICENSE)
-
-*   firebase - https://github.com/firebase/firebase-js-sdk
-    Licensed under the Apache-2.0 license (https://github.com/firebase/firebase-js-sdk)
-
-*   firebaseui - https://github.com/firebase/firebaseui-web
-    Licensed under the Apache-2.0 license (https://github.com/firebase/firebaseui-web/raw/master/LICENSE)
-
-*   fuse.js - https://github.com/krisk/Fuse
-    Licensed under the Apache license (https://github.com/krisk/Fuse/raw/master/LICENSE)
-
-*   get-urls - https://github.com/sindresorhus/get-urls
-    Licensed under the MIT license (https://github.com/sindresorhus/get-urls/raw/master/license)
-
-*   glob - https://github.com/isaacs/node-glob
-    Licensed under the ISC license (https://github.com/isaacs/node-glob/raw/master/LICENSE)
-
-*   hotkeys-js - https://github.com/jaywcjlove/hotkeys
-    Licensed under the MIT license (https://github.com/jaywcjlove/hotkeys/raw/master/LICENSE)
-
-*   html2canvas - https://github.com/niklasvh/html2canvas
-    Licensed under the MIT license (https://github.com/niklasvh/html2canvas/raw/master/LICENSE)
-
-*   is-image-url - https://github.com/wzbg/is-image-url
-    Licensed under the MIT license (https://github.com/wzbg/is-image-url/raw/master/LICENSE)
-
-*   jquery-animated-headlines - https://github.com/GeoffSelby/jquery-animated-headlines
-    Licensed under the MIT license (https://github.com/GeoffSelby/jquery-animated-headlines)
-
-*   jquery-circle-progress - https://github.com/kottenator/jquery-circle-progress
-    Licensed under the MIT license (https://github.com/kottenator/jquery-circle-progress/raw/master/LICENSE)
-
-*   jquery-easing - https://github.com/viskin/jquery-easing
-    Licensed under the LicenseRef-LICENSE license (https://github.com/viskin/jquery-easing/raw/master/LICENSE)
-
-*   jsdom-global - https://github.com/rstacruz/jsdom-global
-    Licensed under the MIT license (https://github.com/rstacruz/jsdom-global)
-
-*   jsdom - https://github.com/jsdom/jsdom
-    Licensed under the MIT license (https://github.com/jsdom/jsdom/raw/master/LICENSE.txt)
-
-*   jsondiffpatch - https://github.com/benjamine/jsondiffpatch
-    Licensed under the MIT license (https://github.com/benjamine/jsondiffpatch)
-
-*   jump.js - https://github.com/callmecavs/jump.js
-    Licensed under the MIT license (https://github.com/callmecavs/jump.js)
-
-*   lodash.debounce - https://github.com/lodash/lodash
-    Licensed under the MIT license (https://github.com/lodash/lodash/raw/master/LICENSE)
-
-*   lodash - https://github.com/lodash/lodash
-    Licensed under the MIT license (https://github.com/lodash/lodash/raw/master/LICENSE)
-
-*   masonry-layout - https://github.com/desandro/masonry
-    Licensed under the MIT license (https://github.com/desandro/masonry)
-
-*   nouislider - https://github.com/leongersen/noUiSlider
-    Licensed under the WTFPL license (https://github.com/leongersen/noUiSlider/raw/master/LICENSE)
-
-*   npm-license-crawler - https://github.com/mwittig/npm-license-crawler
-    Licensed under the BSD-3-Clause license (https://github.com/mwittig/npm-license-crawler/raw/master/LICENSE)
-
-*   npm - https://github.com/npm/cli
-    Licensed under the Artistic-2.0 license (https://github.com/npm/cli/raw/master/.licensee.json)
-
-*   pako - https://github.com/nodeca/pako
-    Licensed under the (MIT AND Zlib) license (https://github.com/nodeca/pako/raw/master/LICENSE)
-
-*   popper.js - https://github.com/FezVrasta/popper.js
-    Licensed under the MIT license (https://github.com/FezVrasta/popper.js)
-
-*   postcss-js - https://github.com/postcss/postcss-js
-    Licensed under the MIT license (https://github.com/postcss/postcss-js/raw/master/LICENSE)
-
-*   postcss - https://github.com/postcss/postcss
-    Licensed under the MIT license (https://github.com/postcss/postcss/raw/master/LICENSE)
-
-*   pretty - https://github.com/jonschlinkert/pretty
-    Licensed under the MIT license (https://github.com/jonschlinkert/pretty/raw/master/LICENSE)
-
-*   react-dnd-html5-backend - https://github.com/react-dnd/react-dnd
-    Licensed under the BSD-3-Clause license (https://github.com/react-dnd/react-dnd/raw/master/LICENSE)
-
-*   shortcode-insert - https://github.com/whitebolt/shortcode-insert
-    Licensed under the MIT license (https://github.com/whitebolt/shortcode-insert/raw/master/LICENCE.md)
-
-*   sortablejs - https://github.com/SortableJS/Sortable
-    Licensed under the MIT license (https://github.com/SortableJS/Sortable)
-
-*   speakingurl - https://github.com/pid/speakingurl
-    Licensed under the BSD-3-Clause license (https://github.com/pid/speakingurl/raw/master/LICENSE)
-
-*   string-template-parser - https://github.com/souldreamer/string-template-parser
-    Licensed under the MIT license (https://github.com/souldreamer/string-template-parser)
-
-*   swiper - https://github.com/nolimits4web/Swiper
-    Licensed under the MIT license (https://github.com/nolimits4web/Swiper/raw/master/LICENSE)
-
-*   tinycolor2 - https://bgrinshub.com/TinyColor
-    Licensed under the MIT license (https://bgrinshub.com/TinyColor)
-
-*   to-css - https://github.com/joakimbeng/to-css
-    Licensed under the MIT license (https://github.com/joakimbeng/to-css)
-
-*   to-px - https://github.com/mikolalysenko/to-px
-    Licensed under the MIT license (https://github.com/mikolalysenko/to-px/raw/master/LICENSE)
-
-*   v-click-outside - https://github.com/ndelvalle/v-click-outside
-    Licensed under the MIT license (https://github.com/ndelvalle/v-click-outside/raw/master/LICENSE)
-
-*   v-hotkey - https://github.com/Dafrok/v-hotkey
-    Licensed under the MIT license (https://github.com/Dafrok/v-hotkey/raw/master/LICENSE)
-
-*   vue-async-computed - https://github.com/foxbenjaminfox/vue-async-computed
-    Licensed under the MIT license (https://github.com/foxbenjaminfox/vue-async-computed/raw/master/LICENSE)
-
-*   vue-awesome-swiper - https://github.com/surmon-china/vue-awesome-swiper
-    Licensed under the MIT license (https://github.com/surmon-china/vue-awesome-swiper/raw/master/LICENSE)
-
-*   vue-bem-cn - https://github.com/c01nd01r/vue-bem-cn
-    Licensed under the MIT license (https://github.com/c01nd01r/vue-bem-cn/raw/master/LICENSE)
-
-*   vue-clickaway - https://github.com/simplesmiler/vue-clickaway
-    Licensed under the MIT license (https://github.com/simplesmiler/vue-clickaway/raw/master/LICENSE)
-
-*   vue-context-menu - https://github.com/vmaimone/vue-context-menu
-    Licensed under the ISC license (https://github.com/vmaimone/vue-context-menu)
-
-*   vue-context - https://github.com/rawilk/vue-context
-    Licensed under the MIT license (https://github.com/rawilk/vue-context/raw/master/LICENSE)
-
-*   vue-count-to
-    Licensed under the MIT license (http://panjiachen.github.io/countTo/demo/)
-
-*   vue-countup-v2 - https://github.com/xlsdg/vue-countup-v2
-    Licensed under the MIT license (https://github.com/xlsdg/vue-countup-v2/raw/master/LICENSE)
-
-*   vue-firestore
-    Licensed under the MIT license
-
-*   vue-fraction-grid - https://github.com/bkzl/vue-fraction-grid
-    Licensed under the MIT license (https://github.com/bkzl/vue-fraction-grid/raw/master/LICENSE)
-
-*   vue-free-transform - https://github.com/skmail/vue-free-transform
-    Licensed under the MIT* license (https://github.com/skmail/vue-free-transform/raw/master/LICENSE.md)
-
-*   vue-hoc - https://github.com/jackmellis/vue-hoc
-    Licensed under the Apache-2.0 license (https://github.com/jackmellis/vue-hoc/raw/master/LICENSE)
-
-*   vue-localstorage - https://github.com/pinguinjkeke/vue-local-storage
-    Licensed under the MIT license (https://github.com/pinguinjkeke/vue-local-storage/raw/master/LICENSE)
-
-*   vue-mutation-observer - https://github.com/PNKBizz/vue-mutation-observer
-    Licensed under the MIT license (https://github.com/PNKBizz/vue-mutation-observer)
-
-*   vue-perfect-scrollbar - https://github.com/Degfy/vue-perfect-scrollbar
-    Licensed under the MIT license (https://github.com/Degfy/vue-perfect-scrollbar)
-
-*   vue-quill-editor - https://github.com/surmon-china/vue-quill-editor
-    Licensed under the MIT license (https://github.com/surmon-china/vue-quill-editor/raw/master/LICENSE)
-
-*   vue-react-dnd - https://github.com/jenshaase/vue-react-dnd
-    Licensed under the MIT license (https://github.com/jenshaase/vue-react-dnd/raw/master/LICENSE)
-
-*   vue-scrollto - https://github.com/rigor789/vue-scrollto
-    Licensed under the MIT license (https://github.com/rigor789/vue-scrollto/raw/master/LICENSE)
-
-*   vue-shortkey - https://github.com/iFgR/vue-shortkey
-    Licensed under the MIT license (https://github.com/iFgR/vue-shortkey/raw/master/LICENSE)
-
-*   vue-slider-component - https://github.com/NightCatSama/vue-slider-component
-    Licensed under the MIT license (https://github.com/NightCatSama/vue-slider-component/raw/master/LICENSE)
-
-*   vue-sortable - https://github.com/sagalbot/vue-sortable
-    Licensed under the MIT license (https://github.com/sagalbot/vue-sortable/raw/master/LICENSE.md)
-
-*   vue-videobg - https://github.com/pespantelis/vue-videobg
-    Licensed under the MIT license (https://github.com/pespantelis/vue-videobg/raw/master/LICENSE)
-
-*   vue-virtual-collection - https://github.com/starkwang/vue-virtual-collection
-    Licensed under the MIT license (https://github.com/starkwang/vue-virtual-collection/raw/master/LICENSE)
-
-*   vue - https://github.com/vuejs/vue
-    Licensed under the MIT license (https://github.com/vuejs/vue/raw/master/LICENSE)
-
-*   vuefire - https://github.com/vuejs/vuefire
-    Licensed under the MIT license (https://github.com/vuejs/vuefire/raw/master/LICENSE)
-
-*   vuex-persist - https://github.com/championswimmer/vuex-persist
-    Licensed under the MIT license (https://github.com/championswimmer/vuex-persist/raw/master/LICENSE.md)
-
-*   vuex - https://github.com/vuejs/vuex
-    Licensed under the MIT license (https://github.com/vuejs/vuex/raw/master/LICENSE)
-
-*   webfontloader - https://github.com/typekit/webfontloader
-    Licensed under the Apache-2.0 license (https://github.com/typekit/webfontloader/raw/master/LICENSE)
-
-*   extend-builder/assets/images/x-header-default.jpg
-    Source: https://www.maxpixel.net/Wave-Abstract-Pattern-Lines-Movement-Swing-1500063
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/1.jpg
-    Source: https://stocksnap.io/photo/RMOCSAQNUG
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/2.jpg
-    Source: https://stocksnap.io/photo/Y8OHDLLUN1
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/3.jpg
-    Source: https://pxhere.com/en/photo/1432895
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/4.jpg
-    Source: https://stocksnap.io/photo/LPZFCLQN45
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/5.jpg
-    Source: https://stocksnap.io/photo/UDWZ9OZ6QQ
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/6.jpg
-    Source: https://pxhere.com/en/photo/1592854
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/7.jpg
-    Source: https://pxhere.com/en/photo/1427195
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/8.jpg
-    Source: https://stocksnap.io/photo/96DA9Q241I
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-1.jpg
-    Source: https://stocksnap.io/photo/96DA9Q241I
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-2.jpg
-    Source: https://pxhere.com/en/photo/1427195
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-3.jpg
-    Source: https://stocksnap.io/photo/Y8OHDLLUN1
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-4.jpg
-    Source: https://pxhere.com/en/photo/1432895
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-5.jpg
-    Source: https://stocksnap.io/photo/RMOCSAQNUG
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-6.jpg
-    Source: https://stocksnap.io/photo/UDWZ9OZ6QQ
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-7.jpg
-    Source: https://pxhere.com/en/photo/1592854
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/masonry-8.jpg
-    Source: https://stocksnap.io/photo/LPZFCLQN45
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/beach-landscape-sea-water-nature-sand-1061655-pxhere.com.jpg
-    Source: https://pxhere.com/en/photo/1061655
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-    
-*   extend-builder/assets/images/landscape-tree-water-nature-grass-outdoor-1327743-pxhere.com.jpg
-    Source: https://pxhere.com/en/photo/1327743
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-    
-*   extend-builder/assets/images/leaf-nature-water-green-freshness-dew-1440543-pxhere.com.jpg
-    Source: https://pxhere.com/en/photo/1440543
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/colibri-demo-video.mp4
-    Source: https://www.youtube.com/watch?v=XcGeIxbubtY
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*   extend-builder/assets/images/colibri-demo-video-cover.jpg
-    Source: https://www.youtube.com/watch?v=XcGeIxbubtY
-    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/about-1-free.jpg
-     Source: https://stocksnap.io/photo/IHIHTFK8YH
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/about-2-free.jpg
-     Source: https://pxhere.com/ru/photo/722529
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/about-left-girl-young-business-businesswoman-office-standing-1456583-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1456583
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/about-right-girl-young-business-businesswoman-office-standing-1456583-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1456591
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av1-stocksnap-jeanswx3a6.jpg
-     Source: https://stocksnap.io/photo/JEANSWX3A6
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av2-stocksnap-jsdmdda208-150x150.jpg
-     Source: https://stocksnap.io/photo/JSDMDDA208
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av2-stocksnap-jsdmdda208.jpg
-     Source: https://stocksnap.io/photo/JSDMDDA208
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av3-stocksnap-mkvsgm8to9.jpg
-     Source: https://stocksnap.io/photo/MKVSGM8TO9
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av4-man-person-people-girl-hair-photography-1384999-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1384999
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av5-stocksnap-mo7pz7ayic-150x150.jpg
-     Source: https://stocksnap.io/photo/MO7PZ7AYIC
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av5-stocksnap-mo7pz7ayic.jpg
-     Source: https://stocksnap.io/photo/MO7PZ7AYIC
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av6-stocksnap-mlepukhyuu-150x150.jpg
-     Source: https://stocksnap.io/photo/MLEPUKHYUU
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av6-stocksnap-mlepukhyuu.jpg
-     Source: https://stocksnap.io/photo/MLEPUKHYUU
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/av7-girl-autumn-portrait-female-woman-cute-1427195-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1427195
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/colibri-demo-video-cover.jpg
-     Source: Source: https://www.youtube.com/watch?v=XcGeIxbubtY
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/contact2.jpg
-     Source: https://stocksnap.io/photo/ZOMSALDQ4H
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/cropped-av3-stocksnap-mkvsgm8to9-150x150.jpg
-     Source: https://stocksnap.io/photo/MKVSGM8TO9
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/cropped-pf-texture-number-wall-downtown-orange-line-651225-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/651225
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-abstract-abstract-expressionism-abstract-painting-acrylic-acrylic-paint-art-1557077-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1557077
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-abstract-abstract-expressionism-abstract-painting-art-artistic-canvas-1524939-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1524939
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-abstract-wall-color-colorful-graffiti-circle-636567-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/636567
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-floor-wall-asphalt-line-red-color-129217-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/129217
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-stocksnap-o2uv4blnfd.jpg
-     Source: https://stocksnap.io/photo/O2UV4BLNFD
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-stocksnap-oj0o73zb6u.jpg
-     Source: https://stocksnap.io/photo/OJ0O73ZB6U
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-structure-sky-grain-texture-old-wall-1377198-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1377198
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/pf-texture-number-wall-downtown-orange-line-651225-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/651225
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-blond-cellphone-coffee-communication-community-connecting-1432423-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1432423
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-business-team-executive-group-work-job-1573329-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1573329
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-laptop-computer-writing-work-hand-screen-871986-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/871986
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-stocksnap-959iurdrgj.jpg
-     Source: https://stocksnap.io/photo/959IURDRGJ
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-stocksnap-9699y6wkld.jpg
-     Source: https://stocksnap.io/photo/9699Y6WKLD
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/small-stocksnap-rcfx768x06.jpg
-     Source: https://stocksnap.io/photo/RCFX768X06
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt1-people-flower-pink-plant-beauty-skin-1445991-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/1445991
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt2-stocksnap-frhamzcz2x.jpg
-     Source: https://stocksnap.io/photo/FRHAMZCZ2X
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt3-stocksnap-1trsfnimk0.jpg
-     Source: https://stocksnap.io/photo/1TRSFNIMK0
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt4-stocksnap-1trsfnimk0-150x150.jpg
-     Source: https://stocksnap.io/photo/QBTSCYCIZE
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt4-stocksnap-1trsfnimk0.jpg
-     Source: https://stocksnap.io/photo/QBTSCYCIZE
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt5-hand-person-girl-woman-hair-photography-926515-pxhere-com-150x150.jpg
-     Source: https://pxhere.com/en/photo/926515
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt5-hand-person-girl-woman-hair-photography-926515-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/926515
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt6-hand-person-girl-woman-hair-photography-926515-pxhere-com-150x150.jpg
-     Source: https://pxhere.com/en/photo/861884
-     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
-
-*    extend-builder/assets/partial-images/tt6-hand-person-girl-woman-hair-photography-926515-pxhere-com.jpg
-     Source: https://pxhere.com/en/photo/861884
-
-*   extend-builder/assets/partial-images/building-blue-architecture-light-landmark-night-1593306-pxhere-com-1.jpg
-    Source: https://pxhere.com/en/photo/1593306
-
-*   extend-builder/assets/partial-images/0-1561966717537-1.jpg
-    Source: https://pxhere.com/en/photo/1459953
-
-The following image files are the creation of ExtendThemes and are distributed under the Creative Commons Zero License, http://creativecommons.org/publicdomain/zero/1.0/:
-
-*   extend-builder/assets/media-fixes/writing-hand-glass-adventure-travel-spring-931328-pxhere-com.jpg
+Colibri Page Builder is licensed under the GNU General Public License v3 or later (https://www.gnu.org/licenses/gpl-3.0.en.html).
+
+The third-party libraries, icons and images bundled with the plugin are listed, with their licenses and links to their sources, in the `third-party-licenses.txt` file in the plugin folder.
+
+== Changelog ==
+
+= 1.0.432 =
+* Demo import: a demo site without an import file cannot be imported. Demo images are copied only from ColibriWP's hosts (now also static.colibriwp.com); an imported demo or theme design never turns on "Load fonts from Google".
+* Google Fonts: the font file downloads send the same user agent as the stylesheet request, without the site URL. The copy of the fonts to the site starts when an administrator saves the design, imports a demo site or downloads the theme's design, without waiting for a page view.
+
+= 1.0.425 =
+* Security: escaping, input sanitizing, capability and nonce checks in the builder, its REST routes and the demo import; the HTML saved by the builder is filtered when it is shown.
+* The builder saves and prints only the CSS its style controls generate (checked against the properties and value types the editor writes); every field saved by the builder is sanitized by type.
+* Demo import: only the plugins ticked in the import popup are installed and activated; manually uploaded import files are no longer accepted.
+* The contact form element lets WordPress render the form plugin's shortcode (Contact Form 7, WPForms, Forminator...), as the Shortcode block does.
+* Data from remote services (the demo list, a theme's default design, Google Fonts stylesheets) is validated before it is stored; a theme's design is downloaded only when it is chosen from the theme's start screen.
+* Activation sets the front page only on Colibri themes, keeps an existing homepage and offers to restore it; it no longer changes the sidebar widgets.
+* Demo import: the demo list is requested only from the Demo Sites screen; demo images are copied into the Media Library; menu links work with any permalink structure; WordPress content importer 2.1.4.
+* Google Fonts are served from the site by default, on new and updated sites, with no fallback to Google; loading them from Google is an opt-in ("Load fonts from Google", off by default). The Customizer's interface fonts are included in the plugin.
+* No forced update checks; the PHP memory limit is raised only in the builder (on hosts with little memory, set WP_MEMORY_LIMIT).
+* The default copyright text has no credit link; an existing copyright text is kept.
+* The writing-hand demo image is replaced only when an administrator chooses to, from a notice.
+* Demo images replaced with CC0 images; third-party licenses in third-party-licenses.txt; the editor source code is on GitHub.
+* Fixes: header styles after changing a page's header, PHP warnings in two shortcodes, the photo gallery placeholders.

@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function shortcode_render_can_apply_wpforms_filters( $shortcode ) {
 	if ( ! class_exists( "WPForms" ) ) {
 		return false;
@@ -21,9 +25,8 @@ function shortcode_render_can_apply_wpforms_filters( $shortcode ) {
 add_action( 'colibri_page_builder/customizer/before_render_shortcode', function ( $shortcode ) {
 	if ( shortcode_render_can_apply_wpforms_filters( $shortcode ) ) {
 
-		remove_all_actions( 'wp_enqueue_scripts' );
-		remove_all_actions( 'wp_print_footer_scripts' );
-		remove_all_actions( 'wp_print_styles' );
+		// Put back after the refresh ( filters.php ).
+		colibri_shortcode_preview_detach_asset_hooks();
 
 		\WPForms::instance()->frontend->assets_css();
 

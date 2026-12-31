@@ -670,6 +670,15 @@ a.button.button-primary.demo-link {
     display: block;
 }
 
+.colibri-demo-import-indeterminate-loader .colibi-loader-message > *:nth-child(3) {
+    color: #72777C;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+    display: block;
+    margin-top: 6px;
+}
+
 .colibri-demo-import-progress-bar {
     position: relative;
     height: 10px;

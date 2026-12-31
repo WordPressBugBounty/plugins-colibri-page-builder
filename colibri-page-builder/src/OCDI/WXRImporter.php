@@ -30,6 +30,69 @@ class WXRImporter extends \ProteusThemes\WPContentImporter2\WXRImporter {
                 'woocommerce_product_attributes_registration'
             ), 10, 1 );
         }
+
+        // Meta values that would be unserialized into objects are not imported (see meta_value_has_object()).
+        add_filter( 'wxr_importer.pre_process.post_meta', array( $this, 'skip_meta_with_object' ), 10, 1 );
+        add_filter( 'wxr_importer.pre_process.term_meta', array( $this, 'skip_meta_with_object' ), 10, 1 );
+        add_filter( 'wxr_importer.pre_process.comment', array( $this, 'skip_comment_meta_with_object' ), 10, 1 );
+    }
+
+    /**
+     * Whether a meta value of the import file is a serialized value that holds an object.
+     *
+     * The importer library passes every post, term and comment meta value through maybe_unserialize(),
+     * which instantiates any class (PHP object injection through a crafted import file). Unserializing
+     * with allowed_classes => false is not enough either: the resulting __PHP_Incomplete_Class is
+     * serialized back under the original class name when the meta is stored, and instantiated on the
+     * next read. So such values are not imported at all.
+     *
+     * In serialized data an object ("O:", "C:", or an enum "E:") can only start a value: at the start
+     * of the data or right after the ";" that ends an array key or a property name. A string that
+     * merely contains such text is also matched, which only makes the check stricter.
+     *
+     * @param mixed $value Meta value as read from the import file.
+     *
+     * @return bool
+     */
+    public static function meta_value_has_object( $value ) {
+        return is_string( $value ) && is_serialized( $value )
+               && (bool) preg_match( '/(?:^|;)\s*[OCE]:\+?\d+:"/i', trim( $value ) );
+    }
+
+    /**
+     * Pre-process filter for post and term meta: an item whose value holds an object is skipped.
+     * The key is emptied instead of returning an empty item, because for post meta the library stops
+     * processing the remaining meta of the post on an empty item; both loops skip an empty key.
+     *
+     * @param array $meta_item Meta item (key, value).
+     *
+     * @return array
+     */
+    public function skip_meta_with_object( $meta_item ) {
+        if ( is_array( $meta_item ) && isset( $meta_item['value'] ) && self::meta_value_has_object( $meta_item['value'] ) ) {
+            $meta_item['key'] = '';
+        }
+
+        return $meta_item;
+    }
+
+    /**
+     * Pre-process filter for comments: drops the comment meta items whose value holds an object.
+     *
+     * @param array $comment Comment data, including its "commentmeta" items.
+     *
+     * @return array
+     */
+    public function skip_comment_meta_with_object( $comment ) {
+        if ( is_array( $comment ) && ! empty( $comment['commentmeta'] ) && is_array( $comment['commentmeta'] ) ) {
+            foreach ( $comment['commentmeta'] as $index => $meta_item ) {
+                if ( is_array( $meta_item ) && isset( $meta_item['value'] ) && self::meta_value_has_object( $meta_item['value'] ) ) {
+                    unset( $comment['commentmeta'][ $index ] );
+                }
+            }
+        }
+
+        return $comment;
     }
 
     /**

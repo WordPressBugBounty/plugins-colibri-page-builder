@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function isDev()
 {
     return defined('EXTEND_BUILDER_DEBUG');
@@ -84,12 +88,16 @@ function registerBuilderAssets()
     $ver = version();
 
     if (!isDev()) {
-        wp_enqueue_script('h-vendor', builderUrl("vendor.js", "js"), array(), $ver);
+        wp_enqueue_script('h-vendor', builderUrl("vendor.js", "js"), array(), $ver, false);
     }
 }
 
 function init_data() {
 	$init         = \ExtendBuilder\get_current_data();
+	// Copyright texts kept only in the saved HTML ( data/copyright-template.php ).
+	if ( isset( $init['partials'] ) && is_array( $init['partials'] ) ) {
+		$init['partials'] = array_map( '\ExtendBuilder\copyright_fill_partial_templates', $init['partials'] );
+	}
     //phpcs:ignore 		WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
 	$init_data    = apply_filters( prefix( 'init' ), array() );
 	$init['data'] = $init_data;
@@ -116,7 +124,7 @@ function enqueue_assets($assets, $ver)
         $src = assetUrl($asset['src']);
 
         if ($type == "js") {
-            wp_enqueue_script($handle, $src, $deps, $ver);
+            wp_enqueue_script($handle, $src, $deps, $ver, false);
         } else {
             wp_enqueue_style($handle, $src, $deps, $ver);
         }
@@ -142,11 +150,6 @@ add_action('colibri_page_builder/template/load_assets',
             ),
 
             array(
-                'handle' => 'typed',
-                'src' => "typed.js"
-            ),
-
-            array(
                 'handle' => 'fancybox',
                 'src' => "fancybox/jquery.fancybox.min.js"
             ),
@@ -157,6 +160,15 @@ add_action('colibri_page_builder/template/load_assets',
                 'src' => "fancybox/jquery.fancybox.min.css"
             )
         );
+
+        // typed.js runs only the Heading "Type" animation, a PRO value: the free build does not start it
+        // ( colibri-editor 538c6df ) and its zip does not contain the file ( build.xml ).
+        if ($companion->isPRO()) {
+            array_splice($assets, 2, 0, array(array(
+                'handle' => 'typed',
+                'src' => "typed.js"
+            )));
+        }
 
         if (!is_customize_preview()) {
             array_push($assets,  array(
@@ -173,6 +185,11 @@ add_action('colibri_page_builder/template/load_assets',
 global $colibri_current_css;
 $colibri_current_css = array();
 
+/**
+ * Adds CSS to the inline style printed by all_css(). The CSS goes through the allowlist filter
+ * ( colibri_css_filter(), css-filter.php ) here, when it is printed, so the theme CSS and the page CSS saved
+ * by older versions are rebuilt the same way as at save time.
+ */
 function register_css($handler, $css, $priority = 10)
 {
     global $colibri_current_css;
@@ -183,7 +200,7 @@ function register_css($handler, $css, $priority = 10)
 
     array_push(
         $colibri_current_css[$priority],
-        array('handler' => $handler, 'css' => $css)
+        array('handler' => preg_replace('/[^A-Za-z0-9_-]/', '', (string) $handler), 'css' => colibri_css_filter_cached($css))
     );
 }
 
@@ -200,7 +217,9 @@ function all_css()
         }
     }
 
-    return $css;
+    // Printed inside a <style> element. The filtered CSS has no "<"; kept as a second guard: any "<" is
+    // written as the CSS escape \3C, so nothing can close the element.
+    return str_replace('<', '\\3C ', $css);
 }
 
 
@@ -222,8 +241,11 @@ function collect_device_rules($rules, $byDevice)
     if ($rules) {
         foreach ($rules as $index => $rule) {
             foreach ($rule as $device => $css) {
-                if (isset($byDevice[$device]) && trim($css)) {
-                    array_push($byDevice[$device], trim($css));
+                // Each stored rule through the CSS allowlist filter on its own, so that a broken one cannot
+                // reach into the @media block it is placed in ( css-filter.php ).
+                $css = is_string($css) ? trim(colibri_css_filter_cached($css)) : '';
+                if (isset($byDevice[$device]) && $css !== '') {
+                    array_push($byDevice[$device], $css);
                 }
             }
         }
@@ -285,7 +307,9 @@ function render_page_css()
         foreach ($byDevice as $device => $rules) {
             if (isset($medias[$device])) {
                 $media = $medias[$device];
-                if (isset($media['query'])) {
+                // Only a media query of the builder's form ( css-filter.php ); the rules of a device with any
+                // other query are left out.
+                if (isset($media['query']) && colibri_css_media_query_is_valid($media['query'])) {
                     $css .= $media['query'] . "{\r\n";
                     $css .= implode( "\r\n", $rules );
                     $css .= "}\r\n";
@@ -360,6 +384,27 @@ add_action(
 }, PHP_INT_MAX
 );
 
-add_action('admin_enqueue_scripts', function() {
-    wp_enqueue_style( 'colibri_admin_pages_css', assetUrl('css/adminpages.css') );
+/**
+ * adminpages.css only styles Colibri's own admin markup: .colibri-notice notices, the theme's .colibri-admin-page
+ * and the "Edit in Colibri" button ( .edit-in-customizer-colibri ). It is loaded on the screens that show them:
+ * the theme page ( Demo Sites and the other tabs, with the demo import notices ), the post editor ( the button )
+ * and any screen that shows the notice printed after a demo import.
+ *
+ * @param string $hook_suffix The current admin page.
+ *
+ * @return bool
+ */
+function admin_pages_css_needed($hook_suffix)
+{
+    $needed = in_array($hook_suffix, array('post.php', 'post-new.php'), true)
+        || 'appearance_page_' . get_template() . '-page-info' === $hook_suffix
+        || 'site_imported_notice' === Regenerate::getGeneratorCallback();
+
+    return (bool) apply_filters('colibri_page_builder/admin_pages_css', $needed, $hook_suffix);
+}
+
+add_action('admin_enqueue_scripts', function ($hook_suffix) {
+    if (admin_pages_css_needed($hook_suffix)) {
+        wp_enqueue_style( 'colibri_admin_pages_css', assetUrl('css/adminpages.css'), array(), version() );
+    }
 });

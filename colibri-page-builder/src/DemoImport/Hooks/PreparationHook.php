@@ -36,7 +36,7 @@ class PreparationHook extends ImportHook {
         add_action( 'extendthemes-ocdi/after_all_import_execution', array(
             $this,
             'emptyGlobalTransient'
-        ), PHP_INT_MAX );
+        ), PHP_INT_MAX, 0 );
 	}
 
 	public function installPlugins( $pre_process_data ) {
@@ -44,18 +44,29 @@ class PreparationHook extends ImportHook {
 
 		$customizer_file = array_get_value( $importer_data, 'selected_import_files.customizer', false );
 		$data            = null;
+		$installed       = false;
 		if ( $customizer_file && file_exists( $customizer_file ) ) {
 			$raw = Helpers::data_from_file( $customizer_file );
 			if ( is_wp_error( $raw ) ) {
 				return;
 			}
 
-			$data = unserialize( $raw );
+			// Import files hold arrays and scalars only; never instantiate objects from them.
+			$data = unserialize( $raw, array( 'allowed_classes' => false ) );
 		}
 
 		if ( is_array( $data ) ) {
-			$active_plugins = array_get_value( $data, 'options.active_plugins', array() );
-			$installed      = false;
+			$active_plugins = (array) array_get_value( $data, 'options.active_plugins', array() );
+
+			// Only the plugins the user ticked in the import popup ( OneClickDemoImport::selected_plugins_from_request() ).
+			$selected_plugins = (array) array_get_value( $importer_data, 'selected_plugins', array() );
+			foreach ( array_diff( $active_plugins, $selected_plugins ) as $skipped_plugin ) {
+				if ( is_string( $skipped_plugin ) && strpos( $skipped_plugin, 'colibri-page-builder' ) === false ) {
+					DemoImport::log_info( 'Not selected, not installed: ' . $skipped_plugin );
+				}
+			}
+			$active_plugins = array_intersect( $active_plugins, $selected_plugins );
+
 			foreach ( $active_plugins as $active_plugin ) {
 
 				if ( strpos( $active_plugin, 'colibri-page-builder' ) !== false ) {
@@ -93,13 +104,18 @@ class PreparationHook extends ImportHook {
 			return true;
 		}
 
+		// Only users who may install plugins can have the demo import install them.
+		if ( ! current_user_can( 'install_plugins' ) ) {
+			return false;
+		}
+
 		$path       = wp_normalize_path( $plugin );
 		$path_parts = explode( "/", $path );
 		$slug       = array_shift( $path_parts );
 
 
 		if ( ! function_exists( 'plugins_api' ) ) {
-			include_once( ABSPATH . 'wp-admin/includes/plugin-install.php' ); //for plugins_api..
+			require_once ABSPATH . 'wp-admin/includes/plugin-install.php'; //for plugins_api..
 		}
 
 		if ( ! class_exists( 'Plugin_Upgrader' ) ) {
@@ -129,11 +145,20 @@ class PreparationHook extends ImportHook {
 	}
 
 	private function loadPlugin( $plugin ) {
-		$active_plugins = get_option( 'active_plugins', array() );
-		array_push( $active_plugins, $plugin );
-		$active_plugins = array_unique( $active_plugins );
+		// Only users who may activate plugins can have the demo import activate them.
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			DemoImport::log_error( 'Not allowed to activate plugin: ' . $plugin );
+			return;
+		}
 
-		update_option( 'active_plugins', $active_plugins );
+		if ( ! function_exists( 'activate_plugin' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$result = activate_plugin( $plugin );
+
+		if ( is_wp_error( $result ) ) {
+			DemoImport::log_error( 'Failed to activate plugin: ' . $plugin . ' - ' . $result->get_error_message() );
+		}
 	}
 
 	private function requestAnotherJSCall( $pre_process_data ) {

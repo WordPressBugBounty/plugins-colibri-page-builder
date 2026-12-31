@@ -6,13 +6,11 @@ use ColibriWP\PageBuilder\Customizer\Customizer;
 use ColibriWP\PageBuilder\Customizer\Template;
 use ColibriWP\PageBuilder\Customizer\ThemeSupport;
 use ColibriWP\PageBuilder\DemoImport\DemoImport;
-use ColibriWP\PageBuilder\License\License;
-use ColibriWP\PageBuilder\License\Updater;
 use ColibriWP\PageBuilder\Notify\NotificationsManager;
 use ColibriWP\PageBuilder\OCDI\OCDI;
 use ColibriWP\PageBuilder\OCDI\OneClickDemoImport;
 use function ExtendBuilder\array_get_value;
-use function ExtendBuilder\colibri_user_can_customize;
+use function ExtendBuilder\colibri_css_color_is_valid;
 use function ExtendBuilder\get_current_theme_data;
 
 class PageBuilder
@@ -22,7 +20,6 @@ class PageBuilder
 	public         $themeName   = null;
 	public         $version     = null;
 	private        $_customizer = null;
-	private        $theme       = null;
 	private        $themeSlug   = null;
 	private        $path        = null;
 	private        $root        = null;
@@ -37,21 +34,10 @@ class PageBuilder
 		$this->version = COLIBRI_PAGE_BUILDER_VERSION;
 
 
-		// check for current theme in customize.php
-		if ($previewedTheme = $this->checkForThemePreviewdInCustomizer()) {
-			$this->themeSlug = $previewedTheme["TextDomain"];
-			$this->themeName = $previewedTheme["Name"];
-		} else {
-			// current theme is a child theme
-			if ($this->theme->get('Template')) {
-				$template          = $this->theme->get('Template');
-				$templateThemeData = wp_get_theme($template);
-				$this->themeSlug   = $templateThemeData->get('TextDomain');
-				$this->themeName   = $templateThemeData->get('Name');
-			} else {
-				$this->themeSlug = $this->theme->get('TextDomain');
-			}
-		}
+		// the theme previewed in customize.php, otherwise the active theme ( its parent for a child theme )
+		$previewedTheme  = $this->checkForThemePreviewdInCustomizer();
+		$this->themeSlug = $previewedTheme["TextDomain"];
+		$this->themeName = $previewedTheme["Name"];
 
 		if (file_exists($this->utilsPath("/functions.php"))) {
 			require_once $this->utilsPath("/functions.php");
@@ -74,8 +60,7 @@ class PageBuilder
 	public function checkForThemePreviewdInCustomizer()
 	{
 		$theme                   = false;
-        //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		$is_customize_admin_page = (is_admin() && 'customize.php' == basename($_SERVER['PHP_SELF']));
+		$is_customize_admin_page = (is_admin() && isset($GLOBALS['pagenow']) && 'customize.php' === $GLOBALS['pagenow']);
 		$keys                    = array(
 			'customize_theme',
 			'theme',
@@ -107,6 +92,31 @@ class PageBuilder
 			'TextDomain' => $textDomain,
 			'Name'       => $name,
 		);
+	}
+
+	/**
+	 * The "Upgrade to PRO" tab of the theme's info page. Free shows the upgrade steps; PRO swaps in its
+	 * license form through the colibri_page_builder/pro_upgrade_tab/* filters ( pro/license/License.php ).
+	 */
+	private function registerProUpgradeTab()
+	{
+		ThemeHooks::prefixed_add_filter('info_page_tabs', function ($tabs) {
+			if (!apply_filters('colibri_page_builder/pro_upgrade_tab/show', !$this->isPRO())) {
+				return $tabs;
+			}
+
+			$tabs['pro-upgrade'] = array(
+				'title'       => apply_filters('colibri_page_builder/pro_upgrade_tab/title', __('Upgrade to PRO', 'colibri-page-builder')),
+				'tab_partial' => apply_filters('colibri_page_builder/pro_upgrade_tab/partial', $this->utilsPath('/pro-upgrade/tab_partial.php')),
+			);
+
+			return $tabs;
+		}, 20);
+	}
+
+	public function pluginFile()
+	{
+		return $this->path;
 	}
 
 	public function utilsPath($rel = "")
@@ -209,8 +219,9 @@ class PageBuilder
 				));
 
 				global $wp_customize;
-                //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-				$current_url = (is_ssl() ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+				$current_host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
+				$current_uri  = isset($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : '/';
+				$current_url  = esc_url_raw((is_ssl() ? 'https://' : 'http://') . $current_host . $current_uri);
 				if (is_customize_preview() && $wp_customize->changeset_uuid()) {
 					$current_url = remove_query_arg('customize_changeset_uuid', $current_url);
 				}
@@ -278,8 +289,7 @@ class PageBuilder
 		$this->_customizer = new Customizer($this);
 
 
-		License::load($this->rootPath());
-		Updater::load($this->path);
+		$this->registerProUpgradeTab();
 
 		Template::load();
 		ThemeSupport::load();
@@ -287,10 +297,18 @@ class PageBuilder
 		OneClickDemoImport::get_instance();
 
 
-		add_action('wp_ajax_create_home_page', array($this, 'createFrontPage'));
+		add_action('wp_ajax_colibri_page_builder_create_home_page', array($this, 'createFrontPage'));
+		FrontPageRevertNotice::load();
 
-		add_action('wp_ajax_cp_open_in_customizer', array($this, 'openPageInCustomizer'));
-		add_action('wp_ajax_cp_shortcode_refresh', array($this, 'shortcodeRefresh'));
+		add_action('wp_ajax_colibri_page_builder_open_in_customizer', array($this, 'openPageInCustomizer'));
+		add_action('wp_ajax_colibri_page_builder_shortcode_refresh', array($this, 'shortcodeRefresh'));
+
+		// The builder's own requests ( Customizer, its save, the builder's REST routes ) may need more memory than
+		// the site's front end: raised through WordPress, only for these requests.
+		add_action('customize_controls_init', array(__CLASS__, 'raiseMemoryLimit'));
+		add_action('customize_preview_init', array(__CLASS__, 'raiseMemoryLimit'));
+		add_action('customize_save_validation_before', array(__CLASS__, 'raiseMemoryLimit'));
+		add_filter('rest_dispatch_request', array(__CLASS__, 'raiseMemoryLimitForRestRoute'), 10, 2);
 
 		add_filter('page_row_actions', array($this, 'addEditInCustomizer'), 0, 2);
 
@@ -301,8 +319,9 @@ class PageBuilder
 		add_filter('is_protected_meta', array($this, 'isProtectedMeta'), 10, 3);
 
 		add_filter("customize_changeset_save_data", array($this, 'savePostAsDraft'), -10, 2);
+		add_action('customize_save_after', array($this, 'markFrontPageAfterCustomizerSave'));
 
-		add_action('wp_ajax_cp_open_in_default_editor', array($this, 'openPageInDefaultEditor'));
+		add_action('wp_ajax_colibri_page_builder_open_in_default_editor', array($this, 'openPageInDefaultEditor'));
 		add_filter('user_can_richedit', array($this, 'showRichTextEditor'));
 		add_filter('gutenberg_can_edit_post_type', array($this, 'showRichTextEditor'));
 		add_filter('use_block_editor_for_post', array($this, 'showRichTextEditor'));
@@ -328,12 +347,33 @@ class PageBuilder
 
 		$this->addMaintainableMetaToRevision();
 
-        //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		if (isset($_REQUEST['colibri_create_pages']) && colibri_user_can_customize()) {
-			if (!get_option('colibri_manual_create_pages', false)) {
-				$this->__createFrontPage();
-				update_option('colibri_manual_create_pages', true);
-			}
+		add_action('admin_init', array($this, 'handleCreatePagesRequest'));
+	}
+
+	/**
+	 * wp-admin/?colibri_create_pages=1: the ColibriWP themes send the admin here after their onboarding activates the
+	 * builder. It changes the Reading settings, so it needs manage_options and a nonce ( action colibri_create_pages ),
+	 * with no exception. A theme that sends the URL without a nonce gets nothing from it: the activation hook has
+	 * already run createFrontPageOnActivation(), which keeps an existing homepage.
+	 * wp.org closure notice 2026-12-08, #19; security review 2026-12-09, F9; wp.org review 2026-12-21, Other.
+	 */
+	public function handleCreatePagesRequest()
+	{
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- presence check only, the nonce is checked below
+		if (!isset($_REQUEST['colibri_create_pages']) || !current_user_can('manage_options')) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- presence check only, check_admin_referer() verifies it
+		if (!isset($_REQUEST['_wpnonce'])) {
+			return;
+		}
+
+		check_admin_referer('colibri_create_pages');
+
+		if (!get_option('colibri_manual_create_pages', false)) {
+			$this->createFrontPageOnActivation();
+			update_option('colibri_manual_create_pages', true);
 		}
 	}
 
@@ -352,16 +392,22 @@ class PageBuilder
             <style type="text/css">
                 body {
                 <?php
-                    foreach ($colors_list as $index => $color) {
-                        //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                        echo "--colibri-color-" . ($index + 1) . ": " . esc_attr($color). ';';
-                        if(!isset( $color_variants_list[$index])) {
+                    // Each value is printed only if it is a single CSS color ( colibri_css_color_is_valid(): hex, a color
+                    // keyword, rgb() / hsl(), var() ); anything else is skipped, so a value cannot add declarations.
+                    foreach ((array) $colors_list as $index => $color) {
+                        if (!is_int($index) || !is_string($color) || !colibri_css_color_is_valid($color)) {
+                            continue;
+                        }
+                        echo "--colibri-color-" . absint($index + 1) . ": " . esc_attr($color) . ';';
+                        if (!isset($color_variants_list[$index]) || !is_array($color_variants_list[$index])) {
                             continue;
                         }
                         $variant_data = $color_variants_list[$index];
-                        foreach($variant_data as $variantIndex => $variantColor) {
-                            //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                           echo "--colibri-color-" . ($index + 1) . "--variant-". ($variantIndex+1).": " . esc_attr($variantColor). ';';
+                        foreach ($variant_data as $variantIndex => $variantColor) {
+                            if (!is_int($variantIndex) || !is_string($variantColor) || !colibri_css_color_is_valid($variantColor)) {
+                                continue;
+                            }
+                            echo "--colibri-color-" . absint($index + 1) . "--variant-" . absint($variantIndex + 1) . ": " . esc_attr($variantColor) . ';';
                         }
                     }
                 ?>
@@ -374,19 +420,7 @@ class PageBuilder
 
 	public function checkNotifications()
 	{
-
-		if ($this->isPRO()) {
-			return;
-		}
-
-		$notifications = $this->utilsPath("/notifications.php");
-		if (file_exists($notifications)) {
-			$notifications = require_once $notifications;
-		} else {
-			$notifications = array();
-		}
-
-		NotificationsManager::load($notifications);
+		NotificationsManager::clearLeftovers();
 	}
 
 	public function isPRO()
@@ -463,9 +497,68 @@ class PageBuilder
 		}
 	}
 
+	/**
+	 * Plugin activation: set a Colibri front page only when the active theme declares Colibri support and keep the
+	 * homepage the site already has. Same model as Kubio ( Activation::setPages ). wp.org closure notice 2026-12-08, #19.
+	 *
+	 * The Reading settings are saved by __createFrontPage() itself, for this path and for all the others.
+	 *
+	 * @return \WP_Post|null the page set as front page now, or null when nothing was changed
+	 */
+	public function createFrontPageOnActivation()
+	{
+		if (!$this->isCurrentThemeSupported()) {
+			return null;
+		}
+
+		if ($this->siteHasFrontPage() && !apply_filters('colibri_page_builder/activation/force_front_page_creation', false)) {
+			return null;
+		}
+
+		return $this->__createFrontPage();
+	}
+
+	/**
+	 * The site already shows a published page as its homepage.
+	 */
+	public function siteHasFrontPage()
+	{
+		if (get_option('show_on_front') !== 'page') {
+			return false;
+		}
+
+		$page_id = intval(get_option('page_on_front'));
+		$page    = $page_id ? get_post($page_id) : null;
+
+		return $page && $page->post_type === 'page' && $page->post_status === 'publish';
+	}
+
+	/**
+	 * Creates the Colibri front page, or reuses it, and sets it as the homepage ( Settings > Reading ).
+	 *
+	 * Every path that gets here saves the Reading settings first, so the admin sees the homepage notice and can
+	 * restore the previous homepage ( FrontPageRevertNotice ): the activation, ?colibri_create_pages, the predesign
+	 * import of the theme's onboarding ( extend-builder/import.php, partial page/front_page ) and the
+	 * colibri_page_builder_create_home_page AJAX action. Nothing is saved when the Colibri page is already the
+	 * homepage: nothing changes then, so there is no notice. A backup the admin has not answered yet is kept as it
+	 * is ( backupReadingSettings ). wp.org closure notice 2026-12-08, #19.
+	 *
+	 * @return \WP_Post|null
+	 */
 	public function __createFrontPage()
 	{
 		$page = $this->getFrontPage();
+
+		$already_front_page = $page
+			&& get_option('show_on_front') === 'page'
+			&& intval(get_option('page_on_front')) === intval($page->ID);
+
+		if (!$already_front_page) {
+			FrontPageRevertNotice::backupReadingSettings();
+		}
+
+		// The plugin's own Reading settings change: it does not answer the homepage notice ( FrontPageRevertNotice ).
+		FrontPageRevertNotice::beginOwnChange();
 
 		update_option($this->themeSlug . '_companion_old_show_on_front', get_option('show_on_front'));
 		update_option($this->themeSlug . '_companion_old_page_on_front', get_option('page_on_front'));
@@ -515,6 +608,8 @@ class PageBuilder
 			update_post_meta($page->ID, 'is_' . $this->themeSlug . '_front_page', "1");
 		}
 
+		FrontPageRevertNotice::endOwnChange();
+
 		return $page;
 	}
 
@@ -524,6 +619,7 @@ class PageBuilder
 			array(
 				"post_status" => "publish",
 				"post_type"   => 'page',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- the front page is marked only by this meta.
 				"meta_key"    => 'is_' . $this->themeSlug . '_front_page',
 			)
 		);
@@ -560,18 +656,33 @@ class PageBuilder
 
 	public static function load($pluginFile)
 	{
-		$memory_limit  = @ini_get('memory_limit');
-		$needed_memory = '256M';
-		if ($memory_limit) {
-			$current_memory_value = self::letToNum($memory_limit);
-			$desired_value        = self::letToNum($needed_memory);
-
-			if ($current_memory_value < $desired_value) {
-                //phpcs:ignore 		Squiz.PHP.DiscouragedFunctions.Discouraged
-				@ini_set('memory_limit', $needed_memory);
-			}
-		}
 		self::$instance = new PageBuilder($pluginFile);
+	}
+
+	/**
+	 * Raises the PHP memory limit for the current request through WordPress ( wp_raise_memory_limit(): up to
+	 * WP_MAX_MEMORY_LIMIT, 256M by default, filterable with colibri_page_builder_memory_limit; never lowers it ).
+	 * Called only in the builder's own requests: the Customizer ( controls, preview, save ), the builder's AJAX
+	 * actions and REST routes, and the demo import. The front end keeps the site's memory limit.
+	 */
+	public static function raiseMemoryLimit()
+	{
+		wp_raise_memory_limit('colibri_page_builder');
+	}
+
+	/**
+	 * rest_dispatch_request ( after the permission check ): raises the memory limit for the colibri/v1 routes only.
+	 *
+	 * @param mixed            $result  Dispatch result, returned unchanged.
+	 * @param \WP_REST_Request $request The request.
+	 */
+	public static function raiseMemoryLimitForRestRoute($result, $request)
+	{
+		if ($request instanceof \WP_REST_Request && strpos($request->get_route(), '/colibri/v1/') === 0) {
+			self::raiseMemoryLimit();
+		}
+
+		return $result;
 	}
 
 	public static function letToNum($size)
@@ -654,9 +765,8 @@ class PageBuilder
 		$templateDir = wp_normalize_path(get_stylesheet_directory());
 		$path        = wp_normalize_path($this->path);
 		if (strpos($path, $templateDir) === 0) {
-			$path = dirname($path);
-			$abs  = wp_normalize_path(ABSPATH);
-			$path = str_replace($abs, '/', $path);
+			// Path of the plugin folder relative to the theme folder, appended to the theme URL.
+			$path = substr(dirname($path), strlen($templateDir));
 			$url  = get_stylesheet_directory_uri() . $path;
 		} else {
 			$url = plugin_dir_url($this->path);
@@ -717,7 +827,8 @@ class PageBuilder
 			$page_content = $pages_content[$page_id];
 			$page_content = preg_replace('/<!--@@CPPAGEID\[(.*)\]@@-->/s', '', $page_content);
 
-			if ($page_id != -1) {
+			// The nonce and the customize capability are checked by core (wp_ajax_customize_save); the post itself is checked here.
+			if ($page_id != -1 && current_user_can('edit_post', $page_id)) {
 
 				$post = get_post($page_id);
 
@@ -814,11 +925,11 @@ class PageBuilder
 	{
 		check_ajax_referer('cp_open_in_default_editor_nonce');
         //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, 	WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		$post_id = is_numeric($_REQUEST['page']) ? intval($_REQUEST['page']) : null;
+		$post_id = isset($_REQUEST['page']) && is_numeric($_REQUEST['page']) ? intval($_REQUEST['page']) : null;
 
 		$post = get_post($post_id);
 
-		if ($post) {
+		if ($post && current_user_can('edit_post', $post_id)) {
 			update_post_meta($post_id, $this->getThemeSlug() . "-show-default-editor", "1");
 		}
 		exit;
@@ -959,7 +1070,8 @@ class PageBuilder
         //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
 		$nonce = isset($_POST['create_home_page_nounce']) ? sanitize_text_field($_POST['create_home_page_nounce']) : '';
 
-		if (!wp_verify_nonce($nonce, 'create_home_page_nounce')) {
+		// Creating the front page changes the Reading settings (show_on_front, page_on_front, page_for_posts).
+		if (!wp_verify_nonce($nonce, 'create_home_page_nounce') || !current_user_can('manage_options')) {
 			die();
 		}
 
@@ -980,7 +1092,7 @@ class PageBuilder
 
 			$actions = array_merge(
 				array(
-					"cp_page_builder" => '<a href="javascript:void();" onclick="cp_open_page_in_customizer(' . $post->ID . ')" >Edit in Colibri</a>',
+					"cp_page_builder" => '<a href="javascript:void();" onclick="colibri_page_builder_open_page_in_customizer(' . absint( $post->ID ) . ')" >' . esc_html__( 'Edit in Colibri', 'colibri-page-builder' ) . '</a>',
 				),
 				$actions
 			);
@@ -1056,15 +1168,44 @@ class PageBuilder
 
 		$isWPFrontPage = is_front_page() && !is_home();
 
+		// Read only: the WordPress homepage counts as the builder's front page; the mark is stored when the Customizer
+		// is saved ( markFrontPageAfterCustomizerSave() ). wp.org review 2026-12-21, Nonces and user permissions.
 		if ($isWPFrontPage && !$isFrontPage && $this->isMaintainable($post_id)) {
-			update_post_meta($post_id, 'is_' . $this->themeSlug . '_front_page', '1');
-			delete_post_meta($post_id, 'is_' . $this->themeSlug . '_maintainable_page');
 			$isFrontPage = true;
 		}
 
 		$isFrontPage = $isFrontPage || $this->applyOnPrimaryLanguage($post_id, array($this, 'isFrontPage'));
 
 		return $isFrontPage;
+	}
+
+	/**
+	 * customize_save_after ( the Customizer save, checked by core with its nonce and the customize capability ): marks
+	 * the WordPress homepage as the builder's front page, as isFrontPage() used to do while the preview was rendered,
+	 * if it is a builder page and the user can edit it.
+	 */
+	public function markFrontPageAfterCustomizerSave()
+	{
+		if ('page' !== get_option('show_on_front')) {
+			return;
+		}
+
+		$post_id = absint(get_option('page_on_front'));
+
+		if (!$post_id || !current_user_can('edit_post', $post_id)) {
+			return;
+		}
+
+		if ('1' === get_post_meta($post_id, 'is_' . $this->themeSlug . '_front_page', true)) {
+			return;
+		}
+
+		if (empty(get_post_meta($post_id, 'extend_builder', true))) {
+			return;
+		}
+
+		update_post_meta($post_id, 'is_' . $this->themeSlug . '_front_page', '1');
+		delete_post_meta($post_id, 'is_' . $this->themeSlug . '_maintainable_page');
 	}
 
 	private function applyOnPrimaryLanguage($post_id, $callback)
@@ -1076,9 +1217,6 @@ class PageBuilder
 		if (function_exists('pll_get_post') && function_exists('pll_default_language')) {
 			$slug      = pll_default_language('slug');
 			$defaultID = pll_get_post($post_id, $slug);
-            //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-			$sourceID  = isset($_REQUEST['from_post']) ? absint($_REQUEST['from_post']) : null;
-			$defaultID = $defaultID ? $defaultID : $sourceID;
 
 			if (!is_numeric($defaultID)) {
 				return;
@@ -1094,10 +1232,7 @@ class PageBuilder
 		if ($sitepress) {
 			$defaultLanguage = $sitepress->get_default_language();
 			global $wpdb;
-            //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-			$sourceTRID = isset($_REQUEST['trid']) ? absint($_REQUEST['trid']) : null;
-			$trid       = $sitepress->get_element_trid($post_id);
-			$trid       = $trid ? $trid : $sourceTRID;
+			$trid = $sitepress->get_element_trid($post_id);
 
 			if (!is_numeric($trid)) {
 				return;
@@ -1126,8 +1261,7 @@ class PageBuilder
 		global $post;
 
 		if ($this->canEditInCustomizer($post)) {
-            //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<a href="javascript:void();"  onclick="cp_open_page_in_customizer(' . $post->ID . ')"  class="button button-primary">' . __(
+			echo '<a href="javascript:void();"  onclick="colibri_page_builder_open_page_in_customizer(' . absint( $post->ID ) . ')"  class="button button-primary">' . esc_html__(
 				'Edit in Colibri',
 				'colibri-page-builder'
 			) . '</a>';
@@ -1211,15 +1345,15 @@ class PageBuilder
 				}
 			</style>
 			<div style="display: none;" id="open_page_in_customizer_set_name">
-				<h1 class="cp-open-in-custmizer"><?php _e('Set a name for the new page', 'colibri-page-builder'); //phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></h1>
+				<h1 class="cp-open-in-custmizer"><?php esc_html_e('Set a name for the new page', 'colibri-page-builder'); ?></h1>
 				<input placeholder="<?php echo esc_attr($title_placeholder); ?>" class="" name="new-page-name-val" />
-				<button class="button button-primary" name="new-page-name-save"> <?php _e('Set Page Name', 'colibri-page-builder'); //phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></button>
+				<button class="button button-primary" name="new-page-name-save"> <?php esc_html_e('Set Page Name', 'colibri-page-builder'); ?></button>
 			</div>
 
 			<script type="text/html" id="colibri-page-builder-guttenberg">
-				<a href="javascript:void();" onclick="cp_open_page_in_customizer(<?php echo wp_json_encode($post->ID); ?>)" onauxclick="cp_open_page_in_customizer('<?php echo wp_json_encode($post->ID); ?>')" class="button edit-in-customizer-colibri button-primary button-hero" style="height:40px; line-height: 40px">
+				<a href="javascript:void();" onclick="colibri_page_builder_open_page_in_customizer(<?php echo wp_json_encode($post->ID); ?>)" onauxclick="colibri_page_builder_open_page_in_customizer('<?php echo wp_json_encode($post->ID); ?>')" class="button edit-in-customizer-colibri button-primary button-hero" style="height:40px; line-height: 40px">
 					<img style="height: 25px;display: inline-block;vertical-align: middle;margin-top: -3px;margin-right: 0px;" src="<?php echo esc_attr($this->assetsRootURL() . "/colibri.png"); ?>">
-					<span style=" text-shadow: none; font-size: 14px;"><?php _e('Edit in Colibri', 'colibri-page-builder'); //phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></span>
+					<span style=" text-shadow: none; font-size: 14px;"><?php esc_html_e('Edit in Colibri', 'colibri-page-builder'); ?></span>
 				</a>
 			</script>
 
@@ -1232,10 +1366,10 @@ class PageBuilder
 					}
 
 					wp.data.subscribe(function() {
-						if (window.editInCustomizerTimeout) {
-							clearTimeout(editInCustomizerTimeout);
+						if (window.colibriPageBuilderEditInCustomizerTimeout) {
+							clearTimeout(colibriPageBuilderEditInCustomizerTimeout);
 						}
-						window.editInCustomizerTimeout = setTimeout(function() {
+						window.colibriPageBuilderEditInCustomizerTimeout = setTimeout(function() {
 							try {
 								var toolbar = document.querySelector('#editor .edit-post-header-toolbar')
 								if (!toolbar) {
@@ -1261,16 +1395,16 @@ class PageBuilder
 					});
 				})
 
-				function cp_open_page_in_customizer(page) {
+				function colibri_page_builder_open_page_in_customizer(page) {
 
 					var isAutodraft = jQuery('[name="original_post_status"]').length ? jQuery(
 						'[name="original_post_status"]').val() === "auto-draft" : false;
 
 					function doAjaxCall(pageName) {
 						var data = {
-							action: 'cp_open_in_customizer',
+							action: 'colibri_page_builder_open_in_customizer',
 							page: page,
-                            _wpnonce: '<?php echo wp_create_nonce('cp_open_in_customizer_nonce'); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>'
+                            _wpnonce: '<?php echo esc_js(wp_create_nonce('cp_open_in_customizer_nonce')); ?>'
 						};
 
 						if (pageName) {
@@ -1307,7 +1441,7 @@ class PageBuilder
 							return;
 						} else {
 
-							alert("<?php echo __('Page needs to be published before editing it in customizer', 'colibri-page-builder'); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>");
+							alert("<?php echo esc_js( __( 'Page needs to be published before editing it in customizer', 'colibri-page-builder' ) ); ?>");
 							return;
 
 							var title = jQuery('[name="post_title"]').val();
@@ -1357,11 +1491,12 @@ class PageBuilder
 	{
 		check_ajax_referer('cp_open_in_customizer_nonce');
         //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, 	WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		$post_id = is_numeric($_REQUEST['page']) ? intval($_REQUEST['page']) : null;
+		$post_id = isset($_REQUEST['page']) && is_numeric($_REQUEST['page']) ? intval($_REQUEST['page']) : null;
 
 		$post = get_post($post_id);
 
-		if ($post) {
+		if (!$post || !current_user_can('edit_post', $post_id)) {
+			exit;
 		}
 
 		delete_post_meta($post_id, $this->getThemeSlug() . "-show-default-editor");
@@ -1429,7 +1564,7 @@ class PageBuilder
 		$query_args['name']     = is_string($query_args['name']) ? sanitize_title($query_args['name']) : null;
 		$query_args['title']    = is_string($query_args['title']) ? sanitize_title($query_args['title']) : null;
 		// check if the post_type is an actually registered post type
-		$query_args['post_type'] = isset($post_types[$query_args['post_type']]) ? $query_args['post_type'] : null;
+		$query_args['post_type'] = is_string($query_args['post_type']) && isset($post_types[$query_args['post_type']]) ? $query_args['post_type'] : null;
 
 		// cleanup null values
 		foreach ($query_args as $key => $value) {
@@ -1451,11 +1586,17 @@ class PageBuilder
 			die();
 		}
 
-		add_filter('mesmerize_is_shortcode_refresh', '__return_true');
-        //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		$shortcode = isset($_REQUEST['shortcode']) ? $_REQUEST['shortcode'] : false;
-        //phpcs:ignore 		WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.NonceVerification.Recommended
-		$context   = isset($_REQUEST['context']) && is_array($_REQUEST['context']) ? $_REQUEST['context'] : array();
+		self::raiseMemoryLimit();
+
+		add_filter('colibri_page_builder_is_shortcode_refresh', '__return_true');
+		// The shortcode comes base64-encoded ( the editor's btoa( encodeURIComponent() ) ), which sanitize_text_field()
+		// leaves unchanged; only the base64 alphabet is kept ( base64_decode() skips the other characters anyway ).
+		// The decoded text is filtered with wp_kses_post() below.
+        //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended -- nonce checked above ( check_ajax_referer ).
+		$shortcode = isset($_REQUEST['shortcode']) && is_string($_REQUEST['shortcode']) ? sanitize_text_field(wp_unslash($_REQUEST['shortcode'])) : '';
+		$shortcode = preg_replace('/[^A-Za-z0-9+\/=]/', '', $shortcode);
+        //phpcs:ignore 	WordPress.Security.NonceVerification.Recommended -- nonce checked above ( check_ajax_referer ).
+		$context   = isset($_REQUEST['context']) && is_array($_REQUEST['context']) ? map_deep(wp_unslash($_REQUEST['context']), 'sanitize_text_field') : array();
 
 		if (!$shortcode) {
 			die();
@@ -1493,24 +1634,35 @@ class PageBuilder
 			WC()->query->pre_get_posts($wp_query);
 		}
 		global $wp_embed;
+
+		// The preview is returned as JSON ( wp_send_json_success(), the encoding for a response read by the editor's
+		// script ) and is the same HTML as on the page: the contact form element becomes its form plugin's shortcode
+		// ( colibri_unwrap_contact_form_shortcodes() ), rendered by do_shortcode() as the_content renders it. What the
+		// form plugins' preview hooks print ( their styles and scripts ) is part of the same HTML.
+		$rendered_shortcode = \ExtendBuilder\colibri_unwrap_contact_form_shortcodes($shortcode);
+
+		ob_start();
 		do_action('colibri_page_builder/customizer/before_render_shortcode', $shortcode);
-		$post_embed = $wp_embed->run_shortcode($shortcode);
-		$shortcode  = do_shortcode($post_embed);
-        //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $wp_embed->autoembed($shortcode);
+		$before = ob_get_clean();
+
+		$post_embed = $wp_embed->run_shortcode($rendered_shortcode);
+		$html       = $wp_embed->autoembed(do_shortcode($post_embed));
+
+		ob_start();
 		do_action('colibri_page_builder/customizer/after_render_shortcode', $shortcode);
-		die();
+		$after = ob_get_clean();
+
+		wp_send_json_success(array('html' => $before . $html . $after));
 	}
 
 	public function addGoogleFonts()
 	{
-		$self = $this;
-
 		/**
-		 * Add preconnect for Google Fonts.
+		 * Add preconnect for Google Fonts: only with the "Load fonts from Google" opt-in ( off by default ), when the
+		 * Google Fonts stylesheet of extend-builder/fonts.php is enqueued. Local fonts need no preconnect.
 		 */
-		add_filter('wp_resource_hints', function ($urls, $relation_type) use ($self) {
-			if (wp_style_is($self->getThemeSlug() . '-fonts', 'queue') && 'preconnect' === $relation_type) {
+		add_filter('wp_resource_hints', function ($urls, $relation_type) {
+			if ('preconnect' === $relation_type && LocalGoogleFonts::getInstance()->loadsFromGoogle() && wp_style_is(\ExtendBuilder\prefix() . '-fonts', 'queue')) {
 				$urls[] = array(
 					'href' => 'https://fonts.gstatic.com',
 					'crossorigin',

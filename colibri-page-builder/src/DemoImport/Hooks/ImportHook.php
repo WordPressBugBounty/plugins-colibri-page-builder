@@ -91,7 +91,18 @@ abstract class ImportHook {
 		$this->emptyGlobalTransient( $key );
 	}
 
+	/**
+	 * Empties one path of the import data, or all of it ( the transient is deleted ) when no path is given.
+	 *
+	 * @param string $path
+	 */
 	public function emptyGlobalTransient( $path = "" ) {
+		if ( $path === "" ) {
+			delete_transient( 'colibri_demo_import_data' );
+
+			return;
+		}
+
 		$this->setGlobalTransient( $path, null );
 	}
 

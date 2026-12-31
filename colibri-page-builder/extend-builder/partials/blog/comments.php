@@ -1,4 +1,9 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 if ( post_password_required() ):
 	return;
 endif;
@@ -46,7 +51,7 @@ $colibri_post_comments_atts = \ExtendBuilder\colibri_cache_get( 'post_comments_a
 	<?php
 	if ( ! comments_open() && get_comments_number() && post_type_supports( get_post_type(), 'comments' ) ):
 		?>
-        <p class="no-comments"><?php _e( 'Comments are closed.', 'colibri-page-builder' );// phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction?></p>
+        <p class="no-comments"><?php esc_html_e( 'Comments are closed.', 'colibri-page-builder' ); ?></p>
 	<?php
 	endif;
 	?>

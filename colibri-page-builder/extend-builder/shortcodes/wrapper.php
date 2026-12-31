@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_shortcode( 'colibri_wrapper', '\ExtendBuilder\colibri_wrapper' );
 add_shortcode( 'colibri_wrapper_state', '\ExtendBuilder\colibri_wrapper_state' );
 
@@ -15,7 +19,9 @@ add_shortcode( 'colibri_wp_action', function ( $attrs , $content = null) {
 
 	ob_start();
 	do_action( 'colibri_wp_action_' . $atts['name'], $attrs );
-	return ob_get_clean();
+
+	// What the theme's action prints is escaped with the builder HTML list before it is returned.
+	return colibri_kses_builder_html( ob_get_clean() );
 } );
 
 function get_current_wrapper() {
@@ -52,10 +58,14 @@ function colibri_wrapper_state( $attrs, $content = null ) {
 		"state"   => $atts
 	) );
 	if ( $should_render ) {
-		return do_shortcode( $content );
+		// Same rule as the rest of the saved builder HTML ( colibri_kses_builder_html(), filters/builder-html-kses.php ):
+		// the raw content is sanitized before the nested shortcodes run, and what they return is escaped with the same
+		// list before it is returned.
+		$content = colibri_kses_builder_html( (string) $content );
+
+		return colibri_kses_builder_html( do_shortcode( $content ) );
 	}
 }
-
 
 function colibri_wrapper( $attrs, $content = null ) {
 	ob_start();
@@ -73,13 +83,14 @@ function colibri_wrapper( $attrs, $content = null ) {
 
 	do_action( "colibri_wrapper_before_$name" );
 
-	$content = urldecode( $content );
-	echo do_shortcode( wp_kses_post($content) );
+	$content = urldecode( (string) $content );
+	echo do_shortcode( colibri_kses_builder_html( $content ) );
 
 	do_action( "colibri_wrapper_after_$name" );
 
-	$content = ob_get_contents();
-	ob_end_clean();
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	return $content;
+	$content = ob_get_clean();
+
+	// The wrapper's own actions and the nested shortcodes print into the buffer: the result is escaped with the
+	// builder HTML list before it is returned.
+	return colibri_kses_builder_html( $content );
 }

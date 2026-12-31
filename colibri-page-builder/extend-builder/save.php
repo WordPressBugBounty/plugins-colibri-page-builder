@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_filter('wp_revisions_to_keep', function ($revisions, $post) {
     $extend_builder_revisions = 20;
     $extend_builder_posts_types = array('extb_post_json', 'extb_post_main');
@@ -23,18 +27,16 @@ add_filter('wp_revisions_to_keep', function ($revisions, $post) {
 
 add_action('_wp_put_post_revision', function ($revision_id) {
 
-    global $extb_post_revisions;
+    global $colibri_page_builder_post_revisions;
 
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-    $extb_post_revisions = is_array($extb_post_revisions) ? $extb_post_revisions : array();
+    $colibri_page_builder_post_revisions = is_array($colibri_page_builder_post_revisions) ? $colibri_page_builder_post_revisions : array();
     $extb_handled_posts = array('page', 'post', 'product', 'extb_post_main');
 
     $revision = get_post($revision_id);
     $parent_post = get_post($revision->post_parent);
 
     if ($parent_post->post_type === "extb_post_json") {
-        //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-        $extb_post_revisions[$parent_post->ID] = array(
+        $colibri_page_builder_post_revisions[$parent_post->ID] = array(
             'post_id' => $parent_post->ID,
             'revision_id' => $revision_id,
             'post_type' => $parent_post->post_type,
@@ -50,8 +52,7 @@ add_action('_wp_put_post_revision', function ($revision_id) {
             $json = $meta['json'];
         }
 
-        //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-        $extb_post_revisions[$parent_post->ID] = array(
+        $colibri_page_builder_post_revisions[$parent_post->ID] = array(
             'post_id' => $parent_post->ID,
             'revision_id' => $revision_id,
             'post_type' => $parent_post->post_type,
@@ -62,18 +63,18 @@ add_action('_wp_put_post_revision', function ($revision_id) {
 });
 
 register_shutdown_function(function () {
-    global $extb_post_revisions, $post;
+    global $colibri_page_builder_post_revisions, $post;
 
-    if (!$extb_post_revisions) {
+    if (!$colibri_page_builder_post_revisions) {
         return;
     }
-    if ($extb_post_revisions && colibri_user_can_customize()) {
+    if ($colibri_page_builder_post_revisions && colibri_user_can_customize()) {
 
-        foreach ($extb_post_revisions as $post_id => $data) {
+        foreach ($colibri_page_builder_post_revisions as $post_id => $data) {
             if (isset($data['json']) && $data['json'] !== false) {
                 $extb_post_json_id = $data['json'];
                 $post_revision_id = $data['revision_id'];
-                $extb_post_json_revision_id = array_get_value($extb_post_revisions, "{$extb_post_json_id}.revision_id", false);
+                $extb_post_json_revision_id = array_get_value($colibri_page_builder_post_revisions, "{$extb_post_json_id}.revision_id", false);
 
                 if ($extb_post_json_revision_id) {
                     continue;
@@ -104,8 +105,44 @@ function save_post_data_post_has_changed($post_has_changed, $last_revision, $pos
     return true;
 }
 
+/**
+ * Whether the current user may overwrite the post a builder save targets (its content, builder JSON
+ * and meta), for partials/update and for the page_content Customizer setting.
+ *
+ * - The builder's partial posts (header, footer, sidebar, main, partial): edit_theme_options, as for
+ *   the rest of the builder. Their edit_post capability is mapped to the edit_css meta capability,
+ *   which no role holds as such, so edit_post cannot be checked on them.
+ * - The builder's other internal posts (json, css, meta, preset): never a save target.
+ * - Any other post (the page or post being edited): edit_post on that post.
+ *
+ * @param mixed $post_id
+ * @return bool
+ */
+function colibri_user_can_save_partial_post($post_id)
+{
+    $post_id = is_numeric($post_id) ? (int) $post_id : 0;
+    $post_type = $post_id > 0 ? \get_post_type($post_id) : false;
+    if (!$post_type) {
+        return false;
+    }
+
+    $partial_post_types = array_map('\ExtendBuilder\custom_post_type_wp_name', array_merge(array_keys(partials_types()), array('partial')));
+    if (in_array($post_type, $partial_post_types, true)) {
+        return colibri_user_can_customize();
+    }
+
+    if (strpos($post_type, custom_post_prefix()) === 0) {
+        return false;
+    }
+
+    return current_user_can('edit_post', $post_id);
+}
+
 function save_post_data($post_id, $data, $type)
 {
+    if (!colibri_user_can_save_partial_post($post_id)) {
+        return null;
+    }
 
     if ($type != "content") {
         $save_lang = (isset($data['lang']) && $data['lang']) ? $data['lang'] : "default";
@@ -134,6 +171,9 @@ function save_post_data($post_id, $data, $type)
 
                 return $new_post;
             } else {
+                if (!colibri_user_can_save_partial_post($lang_post_id)) {
+                    return null;
+                }
                 $post_id = $lang_post_id;
             }
         }
@@ -144,7 +184,10 @@ function save_post_data($post_id, $data, $type)
             $post = get_post($post_id);
             if ($post->post_type === "page") {
                 maybe_update_page_template($post);
-                wp_publish_post($post_id);
+                // What the publish_post meta capability maps to, also on WordPress versions without it.
+                if (current_user_can(get_post_type_object('page')->cap->publish_posts)) {
+                    wp_publish_post($post_id);
+                }
             }
         }
     }
@@ -300,8 +343,8 @@ function save_partials_html($data)
 {
     $partials = get_key_value($data, 'partials', array());
     foreach ($partials as $partial) {
-        if ( isset( $partial['id'] ) ) {
-            update_partial($partial['id'], $partial);
+        if ( isset( $partial['id'] ) && colibri_user_can_save_partial_post( $partial['id'] ) ) {
+            update_partial((int) $partial['id'], $partial);
         }
     }
 }
@@ -309,7 +352,8 @@ function assign_partials($data) {
 	$options = get_key_value($data, 'options', array());
 	$partials_to_assign = get_key_value($options, 'partialsToAssign', array());
 	foreach($partials_to_assign as $page_id => $partials) {
-		if(!is_array($partials)) {
+		// The assignment is stored in the meta of $page_id: the user must be able to edit that post.
+		if(!is_array($partials) || !colibri_user_can_save_partial_post($page_id)) {
 			continue;
 		}
 		foreach ( $partials as $type => $partial_id ) {

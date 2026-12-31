@@ -2,43 +2,9 @@
 
 namespace ExtendBuilder;
 
-function colibri_force_check_updates()
-{
-    colibri_force_check_plugins_update();
-    colibri_force_check_themes_update();
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
-
-function colibri_force_check_plugins_update()
-{
-    $transient = get_site_transient('update_plugins');
-    if ($transient) {
-        foreach ($transient->checked as $path => $version) {
-            if (strpos($path, "colibri-page-builder-pro") !== false || strpos($path,
-                    "colibri-page-builder") !== false) {
-                if (isset($transient->no_update[$path])) {
-                    unset($transient->no_update[$path]);
-                    unset($transient->checked[$path]);
-                    set_site_transient('update_plugins', $transient);
-                }
-                break;
-            }
-        }
-    }
-}
-
-function colibri_force_check_themes_update()
-{
-    $transient = get_site_transient('update_themes');
-    if ($transient) {
-        if (!isset($transient->response['colibri-wp'])) {
-            if (isset($transient->checked['colibri-wp'])) {
-                unset($transient->checked['colibri-wp']);
-                set_site_transient('update_themes', $transient);
-            }
-        }
-    }
-}
-
 
 function colibri_get_available_updates()
 {
@@ -98,22 +64,22 @@ function colibri_get_updates_msg()
     if (isset($updates['themes'])) {
         for ($i = 0; $i < count($updates['themes']); $i++) {
             $update = $updates['themes'][$i];
-            $msg .= "<h1>New version (" . $update['version'] . ") available for " . $update['name'] . "</h1>";
+            $msg .= "<h1>New version (" . esc_html($update['version']) . ") available for " . esc_html($update['name']) . "</h1>";
         }
     }
 
     if (isset($updates['plugins'])) {
         for ($i = 0; $i < count($updates['plugins']); $i++) {
             $update = $updates['plugins'][$i];
-            $msg .= "<h1>New version (" . $update['version'] . ") available for " . $update['name'] . "</h1>";
+            $msg .= "<h1>New version (" . esc_html($update['version']) . ") available for " . esc_html($update['name']) . "</h1>";
         }
     }
 
     if ($msg) {
         $msg .= '<h2>Please update to the latest versions before editing in Customizer.</h2>';
         $msg .= '<br/>';
-        $msg .= '<a href="' . get_admin_url(null,
-                "update-core.php") . '" class="button button-orange">Go to updates</a> ';
+        $msg .= '<a href="' . esc_url(get_admin_url(null,
+                "update-core.php")) . '" class="button button-orange">Go to updates</a> ';
     }
 
     return $msg;
@@ -128,70 +94,37 @@ function colibri_get_dashboard_updates_msg()
     if (isset($updates['themes'])) {
         for ($i = 0; $i < count($updates['themes']); $i++) {
             $update = $updates['themes'][$i];
-            $msg .= "<p>New version (" . $update['version'] . ") available for " . $update['name'] . "</p>";
+            $msg .= "<p>New version (" . esc_html($update['version']) . ") available for " . esc_html($update['name']) . "</p>";
         }
     }
 
     if (isset($updates['plugins'])) {
         for ($i = 0; $i < count($updates['plugins']); $i++) {
             $update = $updates['plugins'][$i];
-            $msg .= "<p>New version (" . $update['version'] . ") available for " . $update['name'] . "</p>";
+            $msg .= "<p>New version (" . esc_html($update['version']) . ") available for " . esc_html($update['name']) . "</p>";
         }
     }
 
     if ($msg) {
         $msg .= '<p>Please update to the latest versions before editing in Customizer.</p>';
         $msg .= '<br/>';
-        $msg .= '<a href="' . get_admin_url(null,
-                "update-core.php") . '" class="button button-primary">Go to updates</a> ';
+        $msg .= '<a href="' . esc_url(get_admin_url(null,
+                "update-core.php")) . '" class="button button-primary">Go to updates</a> ';
     }
 
     return $msg;
 }
 
-add_action("admin_init", function () {
-    global $pagenow;
+$colibri_page_builder_current_theme = wp_get_theme();
+$colibri_page_builder_is_colibri_wp = ($colibri_page_builder_current_theme->template == "colibri-wp");
 
-    try {
-        if ('customize.php' === $pagenow) {
-            $theme = wp_get_theme();
-
-            if ($theme->template == "colibri-wp") {
-                colibri_force_check_themes_update();
-
-//                if (function_exists("mesmerize_pro_require") && !class_exists("Wp_License_Manager_Client")) {
-//                    mesmerize_pro_require('/inc/class-wp-license-manager-client.php');
-//                }
-//
-//                if (class_exists("Wp_License_Manager_Client")) {
-//                    $licence_manager = new Wp_License_Manager_Client(
-//                        'mesmerize-pro',
-//                        'Mesmerize PRO',
-//                        'mesmerize-pro',
-//                        'http://onepageexpress.com/api/license-manager/v1/',
-//                        'theme'
-//                    );
-//                }
-
-                wp_update_themes();
-            }
-
-        }
-    } catch (Exception $e) {
-    }
-});
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$theme = wp_get_theme();
-//phpcs:ignore 		WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$__is_colibri_theme = ($theme->template == "colibri-wp");
-
-if ($theme && $__is_colibri_theme) {
+if ($colibri_page_builder_current_theme && $colibri_page_builder_is_colibri_wp) {
     add_action('customize_controls_print_footer_scripts', function () {
         ?>
         <script type="text/javascript">
             CP_Customizer.addModule(function () {
                 CP_Customizer.bind(CP_Customizer.events.PREVIEW_LOADED, function () {
-                    var updates_msg = <?php echo json_encode(colibri_get_updates_msg()); ?>;
+                    var updates_msg = <?php echo wp_json_encode(colibri_get_updates_msg()); ?>;
                     if (updates_msg) {
                         CP_Customizer.popUpInfo('Updates available',
                             '<div class="pro-popup-preview-container">' +
@@ -222,6 +155,6 @@ function my_custom_dashboard_widgets()
 
 function colibri_updates_notice()
 {
-    //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML built in colibri_get_dashboard_updates_msg(), its values escaped there.
     echo colibri_get_dashboard_updates_msg();
 }

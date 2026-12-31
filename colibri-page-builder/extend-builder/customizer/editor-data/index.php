@@ -4,6 +4,10 @@ namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\PageBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 require_once __DIR__ . '/page-list.php';
 
 add_filter('colibri_page_builder/customizer/preview_data', function ($value) {
@@ -170,21 +174,6 @@ add_filter('extendbuilder_wp_data', function ($value) {
     return $value;
 });
 
-add_action('plugins_loaded', function () {
-    add_filter('extendbuilder_wp_data', function ($value) {
-
-        $plugin_name = 'mailchimp-for-wp';
-        $manager = PageBuilder::instance()->theme()->getPluginsManager();
-        $value['newsletter_plugin_data'] = [
-            "status" => $manager->getPluginState($plugin_name),
-            "install_url" => $manager->getInstallLink($plugin_name),
-            "activate_url" => $manager->getActivationLink($plugin_name)
-        ];
-
-        return $value;
-    });
-});
-
 add_filter('extendbuilder_wp_data', function ($value) {
 
     $shortcode = "";
@@ -207,13 +196,6 @@ add_filter('extendbuilder_wp_data', function ($value) {
     return $value;
 });
 
-add_filter('extendbuilder_wp_data', function ($value) {
-
-
-    $value['defaults']['mailchimp-signup-form'] = get_mailchimp_form_shortcode();
-
-    return $value;
-});
 
 
 add_action('customize_controls_print_scripts', function () {
@@ -221,7 +203,7 @@ add_action('customize_controls_print_scripts', function () {
     $debug = defined('COLIBRI_SCRIPT_DEBUG') && COLIBRI_SCRIPT_DEBUG;
     ?>
   <script>
-    var _extendBuilderWPData = <?php echo json_encode((object)apply_filters('extendbuilder_wp_data',
+    var _extendBuilderWPData = <?php echo wp_json_encode((object)apply_filters('extendbuilder_wp_data',
         array(
             'debug' => $debug,
 				'upgrade_url'			   => colibri_upgrade_url(),
@@ -233,7 +215,9 @@ add_action('customize_controls_print_scripts', function () {
             "shapes_url" => get_template_directory_uri() . '/resources/images/header-shapes/',
                 'defaults'                 => array(),
                 'content'                  => array(
-                    'url'              => apply_filters( 'colibri_page_builder/content_url', 'https://content.colibriwp.com/' ),
+                    // The plugin's content collection; Colibri Page Builder PRO uses its own through the filter
+                    // ( pro/filters.php, not part of this plugin ).
+                    'url'              => apply_filters( 'colibri_page_builder/content_url', 'https://content.colibriwp.com/free/' ),
                     'theme_collection' => apply_filters( 'colibri_page_builder/theme_collection', array() )
                 ),
                 'colibri_managed_sections' => (object) apply_filters( 'colibri_page_builder/customizer/managed_sections', array() ),

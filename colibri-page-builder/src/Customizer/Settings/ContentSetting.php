@@ -9,7 +9,7 @@ use function ExtendBuilder\maybe_normalize_old_format;
 class ContentSetting extends \ColibriWP\PageBuilder\Customizer\BaseSetting
 {
 
-    public function update($value)
+    private function decodeValue($value)
     {
         if (is_string($value)) {
             $to_decode     = Utils::inflate($value);
@@ -18,7 +18,14 @@ class ContentSetting extends \ColibriWP\PageBuilder\Customizer\BaseSetting
             $data = $value;
         }
 
-        $data = maybe_inflate_values($data);
+        return maybe_inflate_values($data);
+    }
+
+    public function update($value)
+    {
+        // Every field is sanitized by type before it is saved, as for partials/update ( extend-builder/data-sanitize.php:
+        // the CSS rebuilt by the allowlist filter of css-filter.php, the HTML through the builder's kses list... ).
+        $data = \ExtendBuilder\colibri_sanitize_builder_data($this->decodeValue($value));
 
         do_action('colibri_page_builder/content_setting_update', $data);
 

@@ -2,13 +2,13 @@
 
 namespace ExtendBuilder;
 
-add_shortcode( 'colibri_page_title', function ( $atts ) {
-	ob_start();
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo colibri_page_title_html( $atts, colibri_titles() );
-	$content = ob_get_clean();
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-	return $content;
+add_shortcode( 'colibri_page_title', function ( $atts ) {
+	// The title ( filtered by single_post_title / the theme ) is escaped for output.
+	return wp_kses_post( colibri_page_title_html( $atts, colibri_titles() ) );
 } );
 
 
@@ -18,7 +18,9 @@ function colibri_titles() {
 }
 
 function colibri_page_title_html( $atts, $titles ) {
-	$tag = htmlspecialchars($atts['tag'], ENT_QUOTES, 'UTF-8');
+	// The shortcode may be used without attributes ( $atts is then an empty string ): h2, the fallback below.
+	$atts = shortcode_atts( array( 'tag' => 'h2' ), $atts, 'colibri_page_title' );
+	$tag  = htmlspecialchars( (string) $atts['tag'], ENT_QUOTES, 'UTF-8' );
 
 	$allowed_tags = array('h1', 'h2', 'h3', 'h4', 'h5', 'h6');
 

@@ -369,144 +369,12 @@ class Helpers {
 
         // Check if user has the WP capability to import data.
         if ( ! current_user_can( 'import' ) ) {
-            //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped translation in a fixed notice wrapper.
             wp_die(
-                //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
-                sprintf(__( '%sYour user role isn\'t high enough. You don\'t have permission to import demo data.%s', 'colibri-page-builder'), '<div class="notice  notice-error"><p>', '</p></div>')
+                //phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
+                sprintf(esc_html__( '%sYour user role isn\'t high enough. You don\'t have permission to import demo data.%s', 'colibri-page-builder'), '<div class="notice  notice-error"><p>', '</p></div>')
             );
         }
-    }
-
-    /**
-     * Process uploaded files and return the paths to these files.
-     *
-     * @param array $uploaded_files $_FILES array form an AJAX request.
-     * @param string $log_file_path path to the log file.
-     *
-     * @return array of paths to the content import and widget import files.
-     */
-    public static function process_uploaded_files( $uploaded_files, $log_file_path ) {
-        // Variable holding the paths to the uploaded files.
-        $selected_import_files = array(
-            'content'    => '',
-            'widgets'    => '',
-            'customizer' => '',
-            'redux'      => '',
-        );
-
-        // Upload settings to disable form and type testing for AJAX uploads.
-        $upload_overrides = array(
-            'test_form' => false,
-            'test_type' => false,
-        );
-
-        // Handle demo content and widgets file upload.
-        //phpcs:ignore  WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.NonceVerification.Missing
-        $content_file_info    = wp_handle_upload( $_FILES['content_file'], $upload_overrides );
-        //phpcs:ignore  WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.NonceVerification.Missing
-        $widget_file_info     = wp_handle_upload( $_FILES['widget_file'], $upload_overrides );
-        //phpcs:ignore  WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.NonceVerification.Missing
-        $customizer_file_info = wp_handle_upload( $_FILES['customizer_file'], $upload_overrides );
-        //phpcs:ignore  WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.NonceVerification.Missing
-        $redux_file_info      = wp_handle_upload( $_FILES['redux_file'], $upload_overrides );
-
-        // Process content import file.
-        if ( $content_file_info && ! isset( $content_file_info['error'] ) ) {
-            // Set uploaded content file.
-            $selected_import_files['content'] = $content_file_info['file'];
-        } else {
-            // Add this error to log file.
-            $log_added = self::append_to_file(
-
-                sprintf(
-                //phpcs:ignore 	WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
-                    __( 'Content file was not uploaded. Error: %s', 'colibri-page-builder'),
-                    $widget_file_info['error']
-                ),
-                $log_file_path,
-                esc_html__( 'Upload files', 'colibri-page-builder')
-            );
-        }
-
-        // Process widget import file.
-        if ( $widget_file_info && ! isset( $widget_file_info['error'] ) ) {
-            // Set uploaded widget file.
-            $selected_import_files['widgets'] = $widget_file_info['file'];
-        } else {
-            // Add this error to log file.
-            $log_added = self::append_to_file(
-
-                sprintf(
-                //phpcs:ignore 	WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
-                    __( 'Widget file was not uploaded. Error: %s', 'colibri-page-builder'),
-                    $widget_file_info['error']
-                ),
-                $log_file_path,
-                esc_html__( 'Upload files', 'colibri-page-builder')
-            );
-        }
-
-        // Process Customizer import file.
-        if ( $customizer_file_info && ! isset( $customizer_file_info['error'] ) ) {
-            // Set uploaded customizer file.
-            $selected_import_files['customizer'] = $customizer_file_info['file'];
-        } else {
-            // Add this error to log file.
-            $log_added = self::append_to_file(
-
-                sprintf(
-                //phpcs:ignore 	WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
-                    __( 'Customizer file was not uploaded. Error: %s', 'colibri-page-builder'),
-                    $customizer_file_info['error']
-                ),
-                $log_file_path,
-                esc_html__( 'Upload files', 'colibri-page-builder')
-            );
-        }
-
-        // Process Redux import file.
-        if ( $redux_file_info && ! isset( $redux_file_info['error'] ) ) {
-            //phpcs:ignore  WordPress.Security.NonceVerification.Missing
-            if ( isset( $_POST['redux_option_name'] ) && empty( $_POST['redux_option_name'] ) ) {
-                // Write error to log file and send an AJAX response with the error.
-                self::log_error_and_send_ajax_response(
-                    esc_html__( 'Missing Redux option name! Please also enter the Redux option name!', 'colibri-page-builder'),
-                    $log_file_path,
-                    esc_html__( 'Upload files', 'colibri-page-builder')
-                );
-            }
-
-            // Set uploaded Redux file.
-            $selected_import_files['redux'] = array(
-                array(
-                    //phpcs:ignore 	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.NonceVerification.Missing
-                    'option_name' => sanitize_text_field($_POST['redux_option_name']),
-                    'file_path'   => $redux_file_info['file'],
-                ),
-            );
-        } else {
-            // Add this error to log file.
-            $log_added = self::append_to_file(
-
-                sprintf(
-                //phpcs:ignore 	WordPress.WP.I18n.MissingTranslatorsComment, WordPress.WP.I18n.UnorderedPlaceholdersText
-                    __( 'Redux file was not uploaded. Error: %s', 'colibri-page-builder'),
-                    $redux_file_info['error']
-                ),
-                $log_file_path,
-                esc_html__( 'Upload files', 'colibri-page-builder')
-            );
-        }
-
-        // Add this message to log file.
-        $log_added = self::append_to_file(
-            __( 'The import files were successfully uploaded!', 'colibri-page-builder') . self::import_file_info( $selected_import_files ),
-            $log_file_path,
-            esc_html__( 'Upload files', 'colibri-page-builder')
-        );
-
-        // Return array with paths of uploaded files.
-        return $selected_import_files;
     }
 
     /**
@@ -519,6 +387,12 @@ class Helpers {
      * @return boolean|WP_Error, path to the saved file or WP_Error object with error message.
      */
     public static function append_to_file( $content, $file_path, $separator_text = '' ) {
+        // No log file outside an import (e.g. DemoImport::log_*() without importer data): nothing to write.
+        // An empty path would make the filesystem calls throw a ValueError on PHP 8.
+        if ( ! is_string( $file_path ) || '' === $file_path ) {
+            return false;
+        }
+
         // Verify WP file-system credentials.
         $verified_credentials = self::check_wp_filesystem_credentials();
 
@@ -607,11 +481,13 @@ class Helpers {
     }
 
     /**
-     * Set the $demo_import_start_time class variable with the current date and time string.
+     * Set the $demo_import_start_time class variable with the current date and time string and a random suffix.
+     * It is used in the names of the log file and of the downloaded import files (public uploads folder),
+     * so the names cannot be guessed from the import time.
      */
     public static function set_demo_import_start_time() {
         //phpcs:ignore  WordPress.DateTime.RestrictedFunctions.date_date
-        self::$demo_import_start_time = date( apply_filters( 'extendthemes-ocdi/date_format_for_file_names', 'Y-m-d__H-i-s' ) );
+        self::$demo_import_start_time = date( apply_filters( 'extendthemes-ocdi/date_format_for_file_names', 'Y-m-d__H-i-s' ) ) . '_' . wp_generate_password( 12, false );
     }
 
 
@@ -672,6 +548,6 @@ class Helpers {
      * @param array $data Data to be saved to the transient.
      */
     public static function set_ocdi_import_data_transient( $data ) {
-        set_transient( 'ocdi_importer_data', $data, 0.1 * HOUR_IN_SECONDS );
+        set_transient( 'colibri_page_builder_ocdi_importer_data', $data, 0.1 * HOUR_IN_SECONDS );
     }
 }

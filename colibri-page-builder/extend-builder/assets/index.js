@@ -140,7 +140,7 @@
 
                             var self = this;
                             var data = _.extend( _.omit(currentChangeset,['customized']), {
-                                action: 'cp_shortcode_refresh',
+                                action: 'colibri_page_builder_shortcode_refresh',
                                 shortcode: encodedShortcode,
                                 _wpnonce: _extendBuilderWPData.cp_shortcode_refresh_nonce,
                                 rawShortcode : options.shortcode,

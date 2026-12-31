@@ -4,6 +4,10 @@ namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\PageBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function prefix($name = "")
 {
 	return "extend_builder_$name";
@@ -185,7 +189,7 @@ function colibri_placeholder_p($text, $echo = false)
 function colibri_cache_get($name, $default = null)
 {
 
-	$colibri_cache = isset($GLOBALS['__colibri_plugin_cache__']) ? $GLOBALS['__colibri_plugin_cache__'] : array();
+	$colibri_cache = isset($GLOBALS['colibri_page_builder_runtime_cache']) ? $GLOBALS['colibri_page_builder_runtime_cache'] : array();
 	$value         = $default;
 
 	if (colibri_cache_has($name)) {
@@ -197,18 +201,17 @@ function colibri_cache_get($name, $default = null)
 
 function colibri_cache_has($name)
 {
-	$colibri_cache = isset($GLOBALS['__colibri_plugin_cache__']) ? $GLOBALS['__colibri_plugin_cache__'] : array();
+	$colibri_cache = isset($GLOBALS['colibri_page_builder_runtime_cache']) ? $GLOBALS['colibri_page_builder_runtime_cache'] : array();
 
 	return array_key_exists($name, $colibri_cache);
 }
 
 function colibri_cache_set($name, $value)
 {
-	$colibri_cache          = isset($GLOBALS['__colibri_plugin_cache__']) ? $GLOBALS['__colibri_plugin_cache__'] : array();
+	$colibri_cache          = isset($GLOBALS['colibri_page_builder_runtime_cache']) ? $GLOBALS['colibri_page_builder_runtime_cache'] : array();
 	$colibri_cache[$name] = $value;
 
-    //phpcs:ignore 		WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-	$GLOBALS['__colibri_plugin_cache__'] = $colibri_cache;
+	$GLOBALS['colibri_page_builder_runtime_cache'] = $colibri_cache;
 }
 
 function _colibri_transient_cache_clear()
@@ -360,8 +363,10 @@ function apply_customizer_preview_context()
 	if (!is_customize_preview()) {
 		return;
 	}
-//phpcs:ignore 	WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, 	WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.NonceVerification.Recommended
-	$context = isset($_REQUEST['context']) ? $_REQUEST['context'] : array();
+	// The preview's query context: unslashed and sanitized as text here, the query vars are then kept by name and type
+	// ( _sanitize_customizer_preview_context_query() ).
+	//phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read only inside the Customizer preview ( is_customize_preview() ).
+	$context = isset($_REQUEST['context']) && is_array($_REQUEST['context']) ? map_deep(wp_unslash($_REQUEST['context']), 'sanitize_text_field') : array();
 	$query   = is_array($context) && isset($context['query']) ? _sanitize_customizer_preview_context_query($context['query']) : array();
 
 	if (count($query)) {
@@ -388,16 +393,24 @@ function colibri_current_user_has_role($role)
 	return false;
 }
 
+/**
+ * Decodes a nested shortcode (or icon markup) stored base64-encoded in a shortcode attribute.
+ * The decoded value is sanitized like the outer content (wp_kses_post()) before any callback sees it.
+ */
 function colibri_shortcode_decode($data)
 {
-	return urldecode(base64_decode($data));
+	if (!is_string($data) || $data === '') {
+		return '';
+	}
+
+	return wp_kses_post(urldecode(base64_decode($data)));
 }
 
 function get_colibri_image($name)
 {
 	global $wpdb;
-    //phpcs:ignore 	WordPress.DB.PreparedSQLPlaceholders.QuotedSimplePlaceholder, 	WordPress.DB.DirectDatabaseQuery.NoCaching, 	WordPress.DB.DirectDatabaseQuery.DirectQuery
-	$posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM $wpdb->posts WHERE post_title LIKE '%s'", '%' . $wpdb->esc_like($name) . '%'));
+    //phpcs:ignore 	WordPress.DB.DirectDatabaseQuery.NoCaching, 	WordPress.DB.DirectDatabaseQuery.DirectQuery
+	$posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM $wpdb->posts WHERE post_title LIKE %s", '%' . $wpdb->esc_like($name) . '%'));
 	if ($posts && count($posts)) {
 		$id = $posts[0]->ID;
 
@@ -414,7 +427,6 @@ function import_colibri_image($url)
 			'url'         => $url,
 		);
 	}
-	include_once(ABSPATH . 'wp-admin/includes/image.php');
 	$name           = basename($url);
 	$existing_image = get_colibri_image($name);
 	if ($existing_image) {
@@ -424,6 +436,12 @@ function import_colibri_image($url)
 
 	$filename     = $name;
 	$response = null;
+
+	// Only image files are imported into the Media Library ( by extension here, by content after the download ).
+	$filetype = wp_check_filetype($filename);
+	if (empty($filetype['type']) || strpos($filetype['type'], 'image/') !== 0) {
+		return false;
+	}
 
 	try {
 		$response = wp_safe_remote_get($url);
@@ -441,6 +459,16 @@ function import_colibri_image($url)
 		$file_content
 	);
 
+	if (!empty($upload['error'])) {
+		return false;
+	}
+
+	$real = wp_check_filetype_and_ext($upload['file'], $filename);
+	if (empty($real['type']) || strpos($real['type'], 'image/') !== 0) {
+		wp_delete_file($upload['file']);
+		return false;
+	}
+
 	$post = [
 		'post_title' => $filename,
 		'guid'       => $upload['url'],
@@ -452,6 +480,9 @@ function import_colibri_image($url)
 	}
 
 	$post_id = wp_insert_attachment($post, $upload['file']);
+	if (!function_exists('wp_generate_attachment_metadata')) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+	}
 	wp_update_attachment_metadata(
 		$post_id,
 		wp_generate_attachment_metadata($post_id, $upload['file'])
@@ -488,39 +519,6 @@ function colibri_get_post_featured_img()
 	}
 
 	return $background_img[0];
-}
-
-function get_mailchimp_form_shortcode()
-{
-	$form_id = "";
-
-	//check for mailchimp plugin
-	if (class_exists('\MC4WP_Forms_Admin')) {
-		$forms = \mc4wp_get_forms();
-		if (count($forms) > 0) {
-			$form_id = $forms[0]->ID;
-		} else {
-
-
-			//code from MC4WP_Forms_Admin->process_add_form function
-			$form_content = include MC4WP_PLUGIN_DIR . 'config/default-form-content.php';
-
-			$form_id = wp_insert_post(
-				array(
-					'post_type'    => 'mc4wp-form',
-					'post_status'  => 'publish',
-					'post_title'   => 'colibri-form',
-					'post_content' => $form_content,
-				)
-			);
-		}
-	}
-	$shortcode = '';
-	if ($form_id) {
-		$shortcode = sprintf('[mc4wp_form id="%d"]', $form_id);
-	}
-
-	return $shortcode;
 }
 
 function colibri_duplicate_post_as_draft($post_id, $title = null)
@@ -593,30 +591,24 @@ function colibri_duplicate_post_as_draft($post_id, $title = null)
 		$post_meta_infos = $wpdb->get_results($wpdb->prepare("SELECT meta_key, meta_value FROM $wpdb->postmeta WHERE post_id = %d", $post_id));
 		if (count($post_meta_infos) != 0) {
 
+			// Each meta row is copied as stored ( raw value, no unserialize / slashing round trip ), one prepared insert per row.
 			foreach ($post_meta_infos as $meta_info) {
-				$meta_key        = $meta_info->meta_key;
-				$meta_value      = $meta_info->meta_value;
-				$sql_query_sel[] = $wpdb->prepare(
-					"SELECT %d, %s,%s ",
-					$new_post_id,
-					$meta_key,
-					$meta_value
+                //phpcs:ignore 	WordPress.DB.DirectDatabaseQuery.DirectQuery
+				$wpdb->insert(
+					$wpdb->postmeta,
+					array(
+						'post_id'    => $new_post_id,
+						'meta_key'   => $meta_info->meta_key, //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+						'meta_value' => $meta_info->meta_value, //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+					),
+					array('%d', '%s', '%s')
 				);
 			}
-
-
-			$sql_query = "INSERT INTO $wpdb->postmeta (post_id, meta_key, meta_value) ";
-
-            //phpcs:ignore 			PluginCheck.Security.DirectDB.UnescapedDBParameter
-			$sql_query .= implode(" UNION ALL ", $sql_query_sel);
-
-            //phpcs:ignore 	WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-			$wpdb->query($sql_query);
+			wp_cache_delete($new_post_id, 'post_meta');
 		}
 		return $new_post_id;
 	} else {
-        //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		wp_die('Error! Post creation failed, could not find original post: ' . $post_id);
+		wp_die(esc_html('Error! Post creation failed, could not find original post: ' . absint($post_id)));
 	}
 }
 

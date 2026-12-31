@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function catch_action_output($name, $validator){
     add_action("colibri_layout_wrapper_output_$name", function($content) use ($validator){
         if ($validator($content)) {
@@ -46,35 +50,45 @@ function colibri_post_nav_button( $attrs = array() ) {
 	return ob_get_clean();
 }
 
-function print_navigation_button( $type, $button_text ) {
-	$args = array(
-		'prev_text'          => '%title',
-		'next_text'          => '%title',
-		'in_same_term'       => false,
-		'excluded_terms'     => '',
-		'taxonomy'           => 'category',
-		'screen_reader_text' => __( 'Post navigation', 'colibri-page-builder' ),
-	);
-
-	$navigation        = '';
+/**
+ * Prints the link to the previous / next post. The link is built here, not with get_{previous|next}_post_link(), so
+ * that the post title is escaped for each place it goes: esc_attr() in the title attribute, wp_kses_post() in the
+ * text, esc_url() for the permalink. $meta is the label, already escaped ( colibri_esc_html_preserve_spaces() ).
+ * The core {previous|next}_post_link filter still runs on the link, and the whole markup goes through
+ * wp_kses_post() when it is printed.
+ * wp.org review 2026-12-21, Proper escaping of outputs ( navigation.php ).
+ */
+function print_navigation_button( $type, $meta ) {
 	$direction_wp_name = get_nav_direction_wp_name( $type );
-	$outer             = "<div class=\"nav-{$direction_wp_name}\">%link</div>";
-	$nav_link_fct      = "get_{$direction_wp_name}_post_link";
-	$navigation        = call_user_func( $nav_link_fct,
-		$outer,
-		$button_text,
-		$args['in_same_term'],
-		$args['excluded_terms'],
-		$args['taxonomy']
-	);
+	$is_previous       = 'previous' === $direction_wp_name;
+	$post              = get_adjacent_post( false, '', $is_previous, 'category' );
 
 	// Only add markup if there's somewhere to navigate to.
-	if ( $navigation ) {
-		$navigation = _navigation_markup( $navigation, 'post-navigation',
-            wp_kses_post($args['screen_reader_text']) );
+	if ( ! $post ) {
+		return;
 	}
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo $navigation;
+
+	$title = $post->post_title;
+	if ( '' === $title ) {
+		$title = $is_previous ? __( 'Previous Post', 'colibri-page-builder' ) : __( 'Next Post', 'colibri-page-builder' );
+	}
+	/** This filter is documented in wp-includes/post-template.php */
+	$title = apply_filters( 'the_title', $title, $post->ID );
+
+	$link = '<a href="' . esc_url( get_permalink( $post ) ) . '" rel="' . ( $is_previous ? 'prev' : 'next' ) . '">'
+	        . '<span class="meta-nav" aria-hidden="true">' . $meta . '</span> '
+	        . '<span class="post-title" title="' . esc_attr( wp_strip_all_tags( $title ) ) . '">' . wp_kses_post( $title ) . '</span>'
+	        . '</a>';
+
+	$format = '<div class="nav-' . $direction_wp_name . '">%link</div>';
+	$output = str_replace( '%link', $link, $format );
+
+	/** This filter is documented in wp-includes/link-template.php */
+	$output = apply_filters( "{$direction_wp_name}_post_link", $output, $format, $link, $post, $direction_wp_name );
+
+	$navigation = _navigation_markup( $output, 'post-navigation', __( 'Post navigation', 'colibri-page-builder' ) );
+
+	echo wp_kses_post( $navigation );
 }
 
 function single_post_nav_button( $atts = array() ) {
@@ -97,11 +111,7 @@ function single_post_nav_button( $atts = array() ) {
         </nav>
 		<?php
 	} else {
-		$meta        = colibri_esc_html_preserve_spaces( $atts["{$type}_post"] );
-		$button_text = '<span class="meta-nav" aria-hidden="true">'
-		               . $meta . '</span> ' .
-		               '<span class="post-title" title="%title">%title</span>';
-		print_navigation_button( $type, $button_text );
+		print_navigation_button( $type, $meta );
 	}
 }
 
@@ -140,13 +150,13 @@ function numbers_pagination( $args, $atts ) {
 	if ($nav_links) {
       $template
           = '<div class="navigation" role="navigation">
-            <h2 class="screen-reader-text">' . $args["screen_reader_text"] . '</h2>
+            <h2 class="screen-reader-text">' . esc_html($args["screen_reader_text"]) . '</h2>
             <div class="nav-links"><div class="numbers-navigation">'
           . $nav_links . '</div></div>
             </div>';
 
-      //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-      echo $template;
+      // The links are the HTML of paginate_links(), escaped here as the rest of the template.
+      echo wp_kses_post( $template );
   }
 }
 
@@ -164,7 +174,7 @@ function button_pagination( $args, $atts )
       <div class="navigation" role="navigation">
         <h2 class="screen-reader-text"><?php echo esc_html($args['screen_reader_text']); ?></h2>
         <div class="nav-links">
-          <div class="<?php echo esc_attr($type) ?>-navigation"><?php echo $link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+          <div class="<?php echo esc_attr($type) ?>-navigation"><?php echo wp_kses_post( $link ); ?></div>
         </div>
       </div>
         <?php
@@ -179,7 +189,7 @@ function render_pagination(
 ) {
 	$args = wp_parse_args( $args, array(
 		'before_page_number' => '<span class="meta-nav screen-reader-text">'
-		                        . __( 'Page', 'colibri-page-builder' )
+		                        . esc_html__( 'Page', 'colibri-page-builder' )
 		                        . ' </span>',
 		'prev_text'          => '',
 		'next_text'          => '',

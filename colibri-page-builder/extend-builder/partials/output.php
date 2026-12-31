@@ -5,6 +5,10 @@ namespace ExtendBuilder;
 
 use ColibriWP\PageBuilder\ThemeHooks;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function get_templates_parts($type ) {
 	$posts      = get_custom_posts( $type );
 	$result     = array();
@@ -36,7 +40,7 @@ add_filter( 'colibri_page_builder/template/page_content',
 		if ( is_customize_changeset_preview() ) {
 			$saved_content = get_partial_html( "content", get_the_ID() );
 			if ( $saved_content ) {
-				return $saved_content;
+				return colibri_kses_builder_html( $saved_content );
 			}
 		}
 		if ( is_customize_preview() && show_page_content()) {
@@ -105,9 +109,12 @@ function colibri_output_dynamic_template( $template, $type ) {
 		}
 
 		global $wp_embed;
-		$html = $data['html'];
+		// The saved builder HTML ( public site and changeset preview ) is escaped before the shortcodes run.
+		$html = colibri_kses_builder_html( $data['html'] );
 		$html = $wp_embed->run_shortcode( $html );
 
+		// The contact forms become their form plugin's shortcode, rendered by do_shortcode() ( shortcodes/contact-form.php ).
+		$html = colibri_unwrap_contact_form_shortcodes( $html );
 		$html = do_shortcode( $html );
 		$html = apply_filters( 'colibri_dynamic_content', $html, array('type' => $type) );
 
@@ -140,13 +147,11 @@ function handle_dynamic_template( $template, $type ) {
     $value = apply_filters("colibri_should_handle_template", "dynamic", $type, $template);
     return $value;
 }
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-$partials_types_list = partials_types_list();
+$colibri_page_builder_partials_types = partials_types_list();
 
-//phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-foreach ( $partials_types_list as $partial ) {
-	ThemeHooks::prefixed_add_filter("{$partial}_partial_type", function ( $template ) use ( $partial ) {
-		return handle_dynamic_template( $template, $partial );
+foreach ( $colibri_page_builder_partials_types as $colibri_page_builder_partial ) {
+	ThemeHooks::prefixed_add_filter("{$colibri_page_builder_partial}_partial_type", function ( $template ) use ( $colibri_page_builder_partial ) {
+		return handle_dynamic_template( $template, $colibri_page_builder_partial );
 	}, 1000 );
 
 }
@@ -156,17 +161,17 @@ function colibri_print_featured_img_bg()
 {
     $background_img = colibri_get_post_featured_img();
 
-    ob_start();
+    if (!$background_img) {
+        return;
+    }
+
+    // esc_url(): a URL in a CSS url( "" ) string; it removes quotes, backslashes, "<", ">" and spaces, so the value
+    // cannot leave the string or the style element.
     ?>
     <style>
         .colibri-featured-img-bg {
-            background-image: url("<?php echo esc_html($background_img) ?>") !important;
+            background-image: url("<?php echo esc_url($background_img) ?>") !important;
         }
     </style>
     <?php
-    $style = ob_get_clean();
-    if ($background_img) {
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo $style;
-    }
 }

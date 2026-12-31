@@ -64,11 +64,10 @@ class Downloader {
         }
 
         // Get file content from the server.
-        $response = wp_remote_get(
+        $response = wp_safe_remote_get(
             $url,
             array(
                 'timeout' => apply_filters( 'extendthemes-ocdi/timeout_for_downloading_import_file', 30 ) ,
-                'sslverify'  => false,
             )
         );
 

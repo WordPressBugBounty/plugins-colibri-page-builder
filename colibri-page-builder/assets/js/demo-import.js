@@ -18,9 +18,15 @@
             'name': demo.import_file_name || "",
             'preview_image': demo.import_preview_image_url || "",
             'preview_url': demo.preview_url,
-            'plugins': _.toArray(demo.plugins || []),
-            'pro': demo.is_pro,
-            'allow_pro': !!parseInt(extendthemes_ocdi.plugin_state),
+            // { "plugin-dir/plugin-file.php": "Plugin name" }: each one gets a checkbox in the popup.
+            // A plugin listed without a name shows its folder name and starts unticked.
+            'plugins': _.map(demo.plugins || {}, function (name, path) {
+                path = String(path);
+                return {'path': path, 'name': name || path.split('/')[0], 'checked': !!name};
+            }),
+            'pro': !!demo.is_pro,
+            // a demo site without an import file cannot be imported here
+            'importable': !!(demo.import_file_url || demo.local_import_file),
             'id': demo_index
         };
         var content = template(data);
@@ -34,8 +40,11 @@
             }
 
             $(this).prop('disabled', true).addClass('disabled');
+            var plugins = $tbWindow.find('input.colibri-demo-import-plugin:checked').map(function () {
+                return this.value;
+            }).get();
             if (callback) {
-                callback(demo_index)
+                callback(demo_index, plugins)
             }
         })
     }
@@ -63,7 +72,7 @@
     function prepareOCDIInstall() {
         $('.ocdi__gl-item-button').click(function () {
             redirectToIndex = $(this).val();
-            if (window.ocdi_current_state === "installed") {
+            if (window.colibri_page_builder_ocdi_current_state === "installed") {
                 activateOCDI();
             } else {
                 showOverlay('Installing One Click Demo Import Plugin...');
@@ -88,7 +97,9 @@
         });
 
         $('.ocdi__gl-item-button').click(function () {
-            openDemoInstallPopup(($(this).val()), function (demo_index) {
+            openDemoInstallPopup(($(this).val()), function (demo_index, plugins) {
+                // Sent with the import request ( assets/ocdi/main.js ): only these plugins are installed and activated.
+                extendthemes_ocdi.selected_plugins = plugins || [];
                 tb_remove();
                 $('[data-colibri-demo-import-runner="' + demo_index + '"]').trigger('click');
                 $('.colibri-popup-import-button[value="' + demo_index + '"]').fadeOut();
@@ -102,7 +113,7 @@
 
             colibriLoadingScreen.show('Preparing theme styles...');
 
-            wp.ajax.post('get_after_import_builder_data', {
+            wp.ajax.post('colibri_page_builder_get_after_import_builder_data', {
                 _wpnonce: extendthemes_ocdi.ajax_nonce
             }).done(function (data) {
                 for (var key in data) {
@@ -122,7 +133,7 @@
     }
 
 
-    if (window.ocdi_needs_instalation) {
+    if (window.colibri_page_builder_ocdi_needs_instalation) {
         prepareOCDIInstall();
     } else {
         prepareImportBindings();

@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function partials_types()
 {
     return apply_filters('colibri_page_builder/partials_type', array(
@@ -158,11 +162,57 @@ function update_partial($post_id, $data, $name = false)
     remove_filter('wp_save_post_revision_post_has_changed', '\ExtendBuilder\save_post_data_post_has_changed', 20);
 
 
-    if (isset($data['meta'])) {
-        $post->set_meta_value('meta', $data['meta']);
+    $meta = isset($data['meta']) ? $data['meta'] : null;
+
+    // The style references are those of the saved json: the meta sent with it can belong to another partial
+    // ( the editor regenerates it only when it exports the html ).
+    if (isset($data['json'])) {
+        $style_refs = partial_json_style_refs($data['json']);
+        if ($style_refs !== null) {
+            if ($meta === null) {
+                $saved_meta = $post->get_meta_value('meta');
+                if (is_array($saved_meta) && array_key_exists('styleRefs', $saved_meta)) {
+                    $meta = $saved_meta;
+                }
+            }
+            if (is_array($meta)) {
+                $meta['styleRefs'] = $style_refs;
+            }
+        }
+    }
+
+    if ($meta !== null) {
+        $post->set_meta_value('meta', $meta);
     }
 
     return $post;
+}
+
+/**
+ * The style references ( styleRef ) of the nodes of a partial json, or null when the json is not a node tree.
+ *
+ * @param array|string $json
+ * @return array|null
+ */
+function partial_json_style_refs($json)
+{
+    if (is_string($json)) {
+        $json = json_decode($json, true);
+    }
+
+    if (!is_array($json)) {
+        return null;
+    }
+
+    $collector = array();
+    $nodes     = isset($json[0]) ? $json : array($json);
+    foreach ($nodes as $node) {
+        if (is_array($node)) {
+            gather_partial_style_refs($node, $collector);
+        }
+    }
+
+    return array_keys($collector);
 }
 
 function create_empty_partial($type)
@@ -304,6 +354,7 @@ function export_colibri_data($options = array(), $encode = false)
     $args = array(
         'posts_per_page' => -1,
         "post_type" => 'page',
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- builder pages are marked only by this meta.
         'meta_key' => 'extend_builder'
     );
 

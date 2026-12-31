@@ -1,3 +1,4 @@
+<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <script type="text/template" id="tmpl-colibri-demo-import-popup" style="display: none">
     <div class="colibri-demo-import-popup-container">
         <div class="demo-container">
@@ -23,13 +24,14 @@
         <div class="popup-plugins-column">
             <# if(data.plugins && data.plugins.length){ #>
             <div class="plugins">
-                <h3><?php esc_html_e( 'The following plugins will be installed and activated as they are part of the demo',
+                <h3><?php esc_html_e( 'The demo uses these plugins. The ticked ones will be installed and activated:',
 					    'colibri-page-builder' ); ?></h3>
                 <ul class="plugins-list">
                     <# _(data.plugins).each(function(plugin){ #>
                     <li>
                         <label>
-                            <span>{{ plugin }}</span>
+                            <input type="checkbox" class="colibri-demo-import-plugin" value="{{ plugin.path }}" <# if ( plugin.checked ) { #>checked="checked"<# } #>>
+                            <span>{{ plugin.name }}</span>
                         </label>
                     </li>
                     <# }); #>
@@ -37,7 +39,7 @@
             </div>
             <# } #>
             <div class="popup-footer">
-                <# if(data.pro && !data.allow_pro){ #>
+                <# if(data.pro && !data.importable){ #>
                 <div class="colibri-demo-import-popup-pro">
                     <h2><?php
                         //phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment

@@ -1,10 +1,15 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 //phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $is_ocdi_installed = class_exists( "OCDI\OneClickDemoImport" ) || class_exists('ColibriWP\PageBuilder\OCDI\OneClickDemoImport');
 ?>
 
 <div class="tab-cols colibri-admin-panel">
-    <h2 class="colibri-import-demo-sites"><?php _e( 'Import Demo sites with one click', 'colibri-page-builder' ); //phpcs:ignore WordPress.Security.EscapeOutput.UnsafePrintingFunction ?></h2>
+    <h2 class="colibri-import-demo-sites"><?php esc_html_e( 'Import Demo sites with one click', 'colibri-page-builder' ); ?></h2>
 
 	<?php
 	if ( $is_ocdi_installed ) {

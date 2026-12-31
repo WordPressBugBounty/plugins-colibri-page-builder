@@ -56,6 +56,13 @@ class OneClickDemoImport {
      * @var int
      */
     private $selected_index;
+
+    /**
+     * The plugin files the user ticked in the demo import popup ( e.g. contact-form-7/wp-contact-form-7.php ).
+     *
+     * @var array
+     */
+    private $selected_plugins = array();
     /**
      * The paths of the actual import files to be used in the import.
      *
@@ -84,7 +91,6 @@ class OneClickDemoImport {
     protected function __construct() {
         // Actions.
         add_action( 'admin_menu', array( $this, 'create_plugin_page' ) );
-//		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
         add_action( 'wp_ajax_extendthemes_ocdi_import_demo_data', array( $this, 'import_demo_data_ajax_callback' ) );
         add_action( 'wp_ajax_extendthemes_ocdi_import_customizer_data', array(
             $this,
@@ -154,49 +160,6 @@ class OneClickDemoImport {
     }
 
     /**
-     * Enqueue admin scripts (JS and CSS)
-     *
-     * @param string $hook holds info on which admin page you are currently loading.
-     */
-    public function admin_enqueue_scripts( $hook ) {
-        // Enqueue the scripts only on the plugin page.
-        //phpcs:ignore  WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.NonceVerification.Recommended
-        if ( $this->plugin_page === $hook || ( 'admin.php' === $hook && $this->plugin_page_setup['menu_slug'] === sanitize_text_field( $_GET['import'] ) ) ) {
-            wp_enqueue_script( 'jquery-ui-dialog' );
-            wp_enqueue_style( 'wp-jquery-ui-dialog' );
-
-            wp_enqueue_script( 'extendthemes-ocdi-main-js', EXTENDTHEMES_OCDI_URL . 'assets/js/main.js', array(
-                'jquery',
-                'jquery-ui-dialog'
-            ), COLIBRI_PAGE_BUILDER_VERSION );
-
-            // Get theme data.
-            $theme = wp_get_theme();
-
-            wp_localize_script( 'extendthemes-ocdi-main-js', 'ocdi',
-                array(
-                    'ajax_url'         => admin_url( 'admin-ajax.php' ),
-                    'ajax_nonce'       => wp_create_nonce( 'extendthemes-ocdi-ajax-verification' ),
-                    'import_files'     => $this->import_files,
-                    'wp_customize_on'  => apply_filters( 'extendthemes-ocdi/enable_wp_customize_save_hooks', false ),
-                    'import_popup'     => apply_filters( 'extendthemes-ocdi/enable_grid_layout_import_popup_confirmation', true ),
-                    'theme_screenshot' => $theme->get_screenshot(),
-                    'texts'            => array(
-                        'missing_preview_image' => esc_html__( 'No preview image defined for this import.', 'colibri-page-builder' ),
-                        'dialog_title'          => esc_html__( 'Are you sure?', 'colibri-page-builder' ),
-                        'dialog_no'             => esc_html__( 'Cancel', 'colibri-page-builder' ),
-                        'dialog_yes'            => esc_html__( 'Yes, import!', 'colibri-page-builder' ),
-                        'selected_import_title' => esc_html__( 'Selected demo import:', 'colibri-page-builder' ),
-                    ),
-                    'dialog_options'   => apply_filters( 'extendthemes-ocdi/confirmation_dialog_options', array() )
-                )
-            );
-
-            wp_enqueue_style( 'ocdi-main-css', EXTENDTHEMES_OCDI_URL . 'assets/css/main.css', array(), COLIBRI_PAGE_BUILDER_VERSION );
-        }
-    }
-
-    /**
      * Main AJAX callback function for:
      * 1). prepare import files (uploaded or predefined via filters)
      * 2). execute 'before content import' actions (before import WP action)
@@ -204,10 +167,6 @@ class OneClickDemoImport {
      * 4). execute 'after content import' actions (before widget import WP action, widget import, customizer import, after import WP action)
      */
     public function import_demo_data_ajax_callback() {
-        // Try to update PHP memory limit (so that it does not run out of it).
-        //phpcs:ignore  Squiz.PHP.DiscouragedFunctions.Discouraged
-        ini_set( 'memory_limit', apply_filters( 'extendthemes-ocdi/import_memory_limit', '350M' ) );
-
         add_action( 'http_api_curl', function ( $ch ) {
             //phpcs:ignore  WordPress.WP.AlternativeFunctions.curl_curl_setopt
             curl_setopt( $ch, CURLOPT_ENCODING, 'gzip' );
@@ -216,10 +175,20 @@ class OneClickDemoImport {
         // Verify if the AJAX call is valid (checks nonce and current_user_can).
         Helpers::verify_ajax_call();
 
+        // Try to raise the PHP memory limit for this import request only (never lowers a higher limit).
+        add_filter( 'extendthemes_ocdi_import_memory_limit', function () {
+            return apply_filters( 'extendthemes-ocdi/import_memory_limit', '350M' );
+        } );
+        wp_raise_memory_limit( 'extendthemes_ocdi_import' );
+
         // Is this a new AJAX call to continue the previous import?
         $use_existing_importer_data = $this->use_existing_importer_data();
 
         if ( ! $use_existing_importer_data ) {
+            // A demo site without an import file cannot be imported (checked before the import log is created).
+            //phpcs:ignore  WordPress.Security.NonceVerification.Missing
+            $this->refuse_demo_without_import_file( empty( $_POST['selected'] ) ? 0 : absint( $_POST['selected'] ) );
+
             // Create a date and time string to use for demo and log file names.
             Helpers::set_demo_import_start_time();
 
@@ -230,19 +199,15 @@ class OneClickDemoImport {
             //phpcs:ignore  WordPress.Security.NonceVerification.Missing
             $this->selected_index = empty( $_POST['selected'] ) ? 0 : absint( $_POST['selected'] );
 
+            $this->selected_plugins = $this->selected_plugins_from_request();
+
             /**
              * 1). Prepare import files.
-             * Manually uploaded import files or predefined import files via filter: pt-ocdi/import_files
+             * Only the predefined import files ( filter pt-ocdi/import_files ). Manually uploaded files are not accepted:
+             * their plugin list would be installed and activated without the user choosing it ( wp.org review 2026-12-21,
+             * Changing active plugins ).
              */
-            //phpcs:ignore  WordPress.Security.NonceVerification.Missing
-            if ( ! empty( $_FILES ) ) { // Using manual file uploads?
-                // Get paths for the uploaded files.
-                //phpcs:ignore  WordPress.Security.NonceVerification.Missing
-                $this->selected_import_files = Helpers::process_uploaded_files( $_FILES, $this->log_file_path );
-
-                // Set the name of the import files, because we used the uploaded files.
-                $this->import_files[ $this->selected_index ]['import_file_name'] = esc_html__( 'Manually uploaded files', 'colibri-page-builder' );
-            } elseif ( ! empty( $this->import_files[ $this->selected_index ] ) ) { // Use predefined import files from wp filter: pt-ocdi/import_files.
+            if ( ! empty( $this->import_files[ $this->selected_index ] ) ) { // Use predefined import files from wp filter: pt-ocdi/import_files.
 
                 // Download the import files (content, widgets and customizer files).
                 $this->selected_import_files = Helpers::download_import_files( $this->import_files[ $this->selected_index ] );
@@ -325,17 +290,34 @@ class OneClickDemoImport {
     }
 
     /**
+     * Stop the import of a demo site that has no import file (neither a URL nor a local file).
+     *
+     * @param int $selected_index index of the predefined demo import.
+     */
+    private function refuse_demo_without_import_file( $selected_index ) {
+        if ( empty( $this->import_files[ $selected_index ] ) ) {
+            return;
+        }
+
+        $selected_demo = $this->import_files[ $selected_index ];
+        if ( empty( $selected_demo['import_file_url'] ) && empty( $selected_demo['local_import_file'] ) ) {
+            wp_send_json( esc_html__( 'The import files of this demo site are not available.', 'colibri-page-builder' ) );
+        }
+    }
+
+    /**
      * Get content importer data, so we can continue the import with this new AJAX request.
      *
      * @return boolean
      */
     private function use_existing_importer_data() {
-        if ( $data = get_transient( 'ocdi_importer_data' ) ) {
+        if ( $data = get_transient( 'colibri_page_builder_ocdi_importer_data' ) ) {
             $this->frontend_error_messages = empty( $data['frontend_error_messages'] ) ? array() : $data['frontend_error_messages'];
             $this->log_file_path           = empty( $data['log_file_path'] ) ? '' : $data['log_file_path'];
             $this->selected_index          = empty( $data['selected_index'] ) ? 0 : $data['selected_index'];
             $this->selected_import_files   = empty( $data['selected_import_files'] ) ? array() : $data['selected_import_files'];
             $this->before_import_executed  = empty( $data['before_import_executed'] ) ? false : $data['before_import_executed'];
+            $this->selected_plugins        = empty( $data['selected_plugins'] ) ? array() : (array) $data['selected_plugins'];
             $this->importer->set_importer_data( $data );
 
             return true;
@@ -356,7 +338,35 @@ class OneClickDemoImport {
             'selected_index'          => $this->selected_index,
             'selected_import_files'   => $this->selected_import_files,
             'before_import_executed'  => $this->before_import_executed,
+            'selected_plugins'        => $this->selected_plugins,
         );
+    }
+
+    /**
+     * The plugins the user ticked in the demo import popup, sent as colibri_plugins[] with the first import request
+     * ( the nonce and the import capability are checked before, Helpers::verify_ajax_call() ). Only plugin file paths
+     * ( directory/file.php ) are kept. The demo import installs and activates only these, and only those the demo's
+     * import file also lists ( PreparationHook::installPlugins() ). wp.org review 2026-12-21, Changing active plugins.
+     *
+     * @return array
+     */
+    private function selected_plugins_from_request() {
+        //phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by Helpers::verify_ajax_call()
+        if ( empty( $_POST['colibri_plugins'] ) || ! is_array( $_POST['colibri_plugins'] ) ) {
+            return array();
+        }
+
+        //phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by Helpers::verify_ajax_call()
+        $requested = map_deep( wp_unslash( $_POST['colibri_plugins'] ), 'sanitize_text_field' );
+        $plugins   = array();
+
+        foreach ( $requested as $plugin ) {
+            if ( is_string( $plugin ) && preg_match( '#^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.php$#D', $plugin ) ) {
+                $plugins[] = $plugin;
+            }
+        }
+
+        return array_values( array_unique( $plugins ) );
     }
 
     /**
@@ -384,7 +394,7 @@ class OneClickDemoImport {
      */
     private function final_response() {
         // Delete importer data transient for current import.
-        delete_transient( 'ocdi_importer_data' );
+        delete_transient( 'colibri_page_builder_ocdi_importer_data' );
 
         // Display final messages (success or error messages).
         if ( empty( $this->frontend_error_messages ) ) {
@@ -464,6 +474,9 @@ class OneClickDemoImport {
         // Verify if the AJAX call is valid (checks nonce and current_user_can).
         Helpers::verify_ajax_call();
 
+        // A step of the demo import: more memory for this request only (never lowers a higher limit).
+        wp_raise_memory_limit( 'colibri_page_builder' );
+
         // Get existing import data.
         if ( $this->use_existing_importer_data() ) {
             /**
@@ -490,6 +503,9 @@ class OneClickDemoImport {
     public function after_all_import_data_ajax_callback() {
         // Verify if the AJAX call is valid (checks nonce and current_user_can).
         Helpers::verify_ajax_call();
+
+        // A step of the demo import: more memory for this request only (never lowers a higher limit).
+        wp_raise_memory_limit( 'colibri_page_builder' );
 
         // Get existing import data.
         if ( $this->use_existing_importer_data() ) {

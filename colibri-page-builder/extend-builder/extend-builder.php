@@ -2,13 +2,16 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function colibri_user_can_customize() {
 	return is_user_logged_in() && current_user_can( 'edit_theme_options' );
 }
 
 function is_shortcode_refresh() {
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-	return apply_filters( 'mesmerize_is_shortcode_refresh',
+	return apply_filters( 'colibri_page_builder_is_shortcode_refresh',
 		false );
 }
 
@@ -23,8 +26,7 @@ function is_customize_preview() {
 	$in_customizer       = \is_customize_preview()
         //phpcs:ignore  WordPress.Security.NonceVerification.Recommended
 	                       && isset( $_GET['customize_messenger_channel'] );
-    //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-	$is_shortcode_render = apply_filters( 'mesmerize_is_shortcode_refresh',
+	$is_shortcode_render = apply_filters( 'colibri_page_builder_is_shortcode_refresh',
 		false );
 
 	return ( $in_customizer || $is_shortcode_render );
@@ -42,6 +44,8 @@ require_once __DIR__ . '/updates.php';
 require_once __DIR__ . '/custom-posts.php';
 require_once __DIR__ . '/data/index.php';
 
+require_once __DIR__ . '/css-filter.php';
+require_once __DIR__ . '/data-sanitize.php';
 require_once __DIR__ . '/save.php';
 
 require_once __DIR__ . '/assets.php';
@@ -91,9 +95,21 @@ function colibri_editor_add_editor_role() {
 colibri_editor_add_editor_role();
 
 
+/**
+ * Whether the design picked in the theme's notice is the theme's own default design: the theme's
+ * remote_import_slug filter gives it the same import as design 0 ( the standalone and child themes map design 3
+ * to their own slug ). The Customizer settings are then kept, as when the plugin is activated without a design.
+ */
+function colibri_front_page_design_is_theme_default( $front_page_design ) {
+	$default_slug = apply_filters( 'colibri_page_builder/remote_import_slug', false, 0 );
+	$design_slug  = apply_filters( 'colibri_page_builder/remote_import_slug', false, $front_page_design );
+
+	return $default_slug && $design_slug === $default_slug;
+}
+
 function colibri_theme_default_theme_data() {
 	$front_page_design = get_option( 'colibriwp_predesign_front_page_index', 0 );
-	if ( $front_page_design != 0 ) {
+	if ( $front_page_design != 0 && ! colibri_front_page_design_is_theme_default( $front_page_design ) ) {
 		return;
 	}
 
@@ -104,12 +120,6 @@ function colibri_theme_default_theme_data() {
 
 add_action( 'colibri_page_builder/default_theme_data', 'ExtendBuilder\colibri_theme_default_theme_data' );
 
-add_filter( 'colibri_page_builder/plugin-activated', function ( $response, $slug, $plugin_data ) {
-	if ( $slug === 'mailchimp-for-wp' ) {
-		$response[ $slug ] = get_mailchimp_form_shortcode();
-	}
-	return $response;
-}, 10, 3 );
 
 
 add_action( 'admin_init', function () {
@@ -160,6 +170,7 @@ function get_attachment_id_by_url( $url ) {
 			'post_type'   => 'attachment',
 			'post_status' => 'inherit',
 			'fields'      => 'ids',
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one-off lookup by file name, as core's attachment_url_to_postid().
 			'meta_query'  => array(
 				array(
 					'value'   => $file,
@@ -248,7 +259,10 @@ function colibri_add_images_alts( $content ) {
 			delete_post_meta( $attachment_id, '_wp_attachment_context' );
 		}
         $image_alt = esc_attr($image_alt);
-		$new_image = preg_replace( '/<img ([^>]+?)[\/ ]*>/', '<img $1 alt="' . $image_alt . '" />', $image );
+		// A callback, not a replacement string: "$1" / "\1" in the alt text must stay literal text.
+		$new_image = preg_replace_callback( '/<img ([^>]+?)[\/ ]*>/', function ( $m ) use ( $image_alt ) {
+			return '<img ' . $m[1] . ' alt="' . $image_alt . '" />';
+		}, $image );
 		$content   = str_replace( $image, $new_image, $content );
 	}
 

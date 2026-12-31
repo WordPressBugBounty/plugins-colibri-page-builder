@@ -2,6 +2,10 @@
 
 namespace ExtendBuilder;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function set_shortcode_output($tag, $output) {
     $key = "colibri_shortcodes_output";
     $colibri_run = colibri_cache_get($key);
@@ -17,6 +21,48 @@ function get_shortcodes_output() {
 function get_shortcode_output($tag) {
     $outputs = get_shortcodes_outputs();
     return array_get_value($outputs, $tag, null);
+}
+
+/**
+ * A color from a shortcode attribute that is printed in CSS ( see colibri_css_color_is_valid() ).
+ * Anything else (extra declarations, url(), quotes...) gives $default. An empty value stays empty.
+ */
+function colibri_shortcode_css_color( $value, $default = '' ) {
+    $value = trim( (string) $value );
+
+    if ( $value === '' ) {
+        return '';
+    }
+
+    return colibri_css_color_is_valid( $value ) ? $value : $default;
+}
+
+/**
+ * Whether $value is one CSS color: a hex color, a color keyword ( transparent, currentColor, inherit, orange... ),
+ * rgb() / rgba() / hsl() / hsla() with numbers, percentages, angles ( deg, grad, rad, turn ) or "none" separated
+ * by commas, spaces or "/", or var(--name) with an optional fallback that is itself one of these.
+ * Nothing that can end the value or load something ( ";", "}", quotes, "\", "<", url(), comments ) passes.
+ */
+function colibri_css_color_is_valid( $value, $depth = 0 ) {
+    $value = (string) $value;
+
+    if ( $depth > 3 || strlen( $value ) > 200 ) {
+        return false;
+    }
+
+    if ( preg_match( '/^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|[a-z]+)$/iD', $value ) ) {
+        return true;
+    }
+
+    if ( preg_match( '/^(?:rgba?|hsla?)\((?:[0-9.,%\/ \t+-]|deg|grad|rad|turn|none)*\)$/iD', $value ) ) {
+        return true;
+    }
+
+    if ( preg_match( '/^var\(\s*--[a-z0-9_-]+\s*(?:,\s*(.*?)\s*)?\)$/isD', $value, $match ) ) {
+        return ! isset( $match[1] ) || colibri_css_color_is_valid( $match[1], $depth + 1 );
+    }
+
+    return false;
 }
 
 
@@ -37,8 +83,10 @@ add_shortcode( 'colibri_layout_wrapper', function ( $attrs , $content = null) {
     );
 
     $name = $atts['name'];
-    $escaped_content = do_shortcode( $content );
-    return apply_filters('colibri_layout_wrapper_output_' . $name, $escaped_content);
+    // Same rule as colibri_wrapper: the raw content is escaped before the nested shortcodes run, and the result
+    // ( with what the nested shortcodes printed ) is escaped with the same list before it is returned.
+    $escaped_content = do_shortcode( colibri_kses_builder_html( $content ) );
+    return colibri_kses_builder_html( apply_filters('colibri_layout_wrapper_output_' . $name, $escaped_content) );
 } );
 
 /**

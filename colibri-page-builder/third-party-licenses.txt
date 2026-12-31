@@ -1,0 +1,578 @@
+Colibri Page Builder: third-party libraries, icons and images, and their licenses
+=================================================================================
+
+Colibri Page Builder is licensed under the GNU General Public License v3 or later (https://www.gnu.org/licenses/gpl-3.0.en.html).
+
+Unless otherwise specified, all the plugin files and scripts are licensed under GNU General Public License.
+The exceptions to this license are as follows:
+
+*   bem-sass - https://github.com/jaeseungyum/bem-sass
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   blob-util - https://github.com/nolanlawson/blob-util#readme
+    Licensed under the Apache-2.0 license (https://www.apache.org/licenses/LICENSE-2.0)
+
+*   clean-deep - https://github.com/nunofgs/clean-deep
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   desandro-matches-selector -
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   domready - https://github.com/ded/domready
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   ev-emitter - https://github.com/metafizzy/ev-emitter#readme
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   outlayer - https://github.com/metafizzy/outlayer
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   vue-directive-tooltip - https://github.com/hekigan/vue-directive-tooltip#readme
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   vue-svgicon - https://github.com/MMF-FE/vue-svgicon#readme
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   Ionicons - https://ionicons.com
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   Icon by Font Awesome (https://fontawesome.com)
+    Licensed under the CC BY 4.0 license (https://fontawesome.com/license/free)
+
+*   Icons8 Line Awesome (https://github.com/icons8/line-awesome)
+    Licensed under the MIT  license (https://opensource.org/licenses/MIT)
+
+*   Socicon social icons (in the icon picker and in the demo content) - https://www.socicon.com
+    Used under the terms published on https://www.socicon.com
+
+*   Material Icons, version v145 (extend-builder/assets/fonts/ui/material-icons-v145.woff2) - https://github.com/google/material-design-icons
+    Copyright Google LLC. Licensed under the Apache-2.0 license (https://www.apache.org/licenses/LICENSE-2.0),
+    license text in extend-builder/assets/fonts/ui/LICENSE-material-icons.txt.
+    Source: the woff2 file served by Google Fonts (Material Icons, https://fonts.google.com/icons) for the
+    stylesheet https://fonts.googleapis.com/css?family=Material+Icons
+
+*   Roboto, version v51 (extend-builder/assets/fonts/ui/roboto-v51-*.woff2) - https://github.com/googlefonts/roboto-classic
+    Copyright 2011 The Roboto Project Authors. Licensed under the SIL Open Font License 1.1 (https://openfontlicense.org),
+    license text in extend-builder/assets/fonts/ui/OFL-roboto.txt (https://github.com/google/fonts/tree/main/ofl/roboto).
+    Source: the woff2 files served by Google Fonts (Roboto, https://fonts.google.com/specimen/Roboto) for the stylesheet
+    https://fonts.googleapis.com/css?family=Roboto:400,500,700,400italic|Material+Icons
+
+*   Kube.CSS & JS Framework - http://imperavi.com/kube/
+    Copyright (c) 2009-2017, Imperavi LLC.
+    Licensed under the MIT license (https://opensource.org/licenses/MIT)
+
+*   Framework - Bootstrap
+    Licensed Under MIT license ( https://opensource.org/licenses/MIT)
+
+*   axios - https://github.com/axios/axios
+    Licensed under the MIT license (https://github.com/axios/axios/blob/v0.18.0/LICENSE)
+
+*   bem-cn - https://github.com/albburtsev/bem-cn
+    Licensed under the MIT license (https://github.com/albburtsev/bem-cn/blob/HEAD/LICENSE)
+
+*   blob-util - https://github.com/nolanlawson/blob-util
+    Licensed under the Apache-2.0 license (https://github.com/nolanlawson/blob-util/blob/HEAD/LICENSE)
+
+*   change-case - https://github.com/blakeembrey/change-case
+    Licensed under the MIT license (https://github.com/blakeembrey/change-case/blob/v3.0.2/LICENSE)
+
+*   clean-deep - https://github.com/nunofgs/clean-deep
+    Licensed under the MIT license (https://github.com/nunofgs/clean-deep/blob/HEAD/LICENSE)
+
+*   countup.js - https://github.com/inorganik/countUp.js
+    Licensed under the MIT license (https://github.com/inorganik/countUp.js/blob/HEAD/LICENSE.md)
+
+*   core-js, version 2.5.5 - https://github.com/zloirock/core-js
+    Licensed under the MIT license (https://github.com/zloirock/core-js/blob/v2.5.5/LICENSE)
+
+*   countup - https://github.com/inorganik/countUp.js
+    Licensed under the MIT license (https://github.com/inorganik/countUp.js/blob/HEAD/LICENSE.md)
+
+*   cssobj-core - https://github.com/cssobj/cssobj-core
+    Licensed under the MIT license (https://github.com/cssobj/cssobj-core)
+
+*   cssobj-plugin-cssom - https://github.com/cssobj/cssobj-plugin-cssom
+    Licensed under the MIT license (https://github.com/cssobj/cssobj-plugin-cssom)
+
+*   deepdash-es - https://github.com/YuriGor/deepdash
+    Licensed under the MIT license (https://github.com/YuriGor/deepdash)
+
+*   dnd-core - https://github.com/react-dnd/react-dnd
+    Licensed under the BSD-3-Clause license (https://github.com/react-dnd/react-dnd/blob/v3.0.2/LICENSE)
+
+*   dragula - https://github.com/bevacqua/dragula
+    Licensed under the MIT license (https://github.com/bevacqua/dragula/blob/HEAD/license)
+
+*   element-ui - https://github.com/ElemeFE/element
+    Licensed under the MIT license (https://github.com/ElemeFE/element/blob/HEAD/LICENSE)
+
+*   escape-string-regexp - https://github.com/sindresorhus/escape-string-regexp
+    Licensed under the MIT license (https://github.com/sindresorhus/escape-string-regexp/blob/v1.0.5/license)
+
+*   fuse.js - https://github.com/krisk/Fuse
+    Licensed under the Apache license (https://github.com/krisk/Fuse/blob/v3.2.1/LICENSE)
+
+*   get-urls - https://github.com/sindresorhus/get-urls
+    Licensed under the MIT license (https://github.com/sindresorhus/get-urls/blob/v7.2.0/license)
+
+*   hotkeys-js - https://github.com/jaywcjlove/hotkeys
+    Licensed under the MIT license (https://github.com/jaywcjlove/hotkeys/blob/HEAD/LICENSE)
+
+*   html2canvas - https://github.com/niklasvh/html2canvas
+    Licensed under the MIT license (https://github.com/niklasvh/html2canvas/blob/HEAD/LICENSE)
+
+*   is-image-url - https://github.com/wzbg/is-image-url
+    Licensed under the MIT license (https://github.com/wzbg/is-image-url/blob/HEAD/LICENSE)
+
+*   jquery-animated-headlines - https://github.com/GeoffSelby/jquery-animated-headlines
+    Licensed under the MIT license (https://github.com/GeoffSelby/jquery-animated-headlines)
+
+*   jquery-circle-progress - https://github.com/kottenator/jquery-circle-progress
+    Licensed under the MIT license (https://github.com/kottenator/jquery-circle-progress/blob/HEAD/LICENSE)
+
+*   jquery-easing (jQuery Easing v1.3) - https://github.com/viskin/jquery-easing
+    Copyright (c) 2008 George McGinley Smith.
+    Licensed under the BSD-3-Clause license (https://github.com/viskin/jquery-easing/blob/HEAD/LICENSE)
+
+*   jsondiffpatch - https://github.com/benjamine/jsondiffpatch
+    Licensed under the MIT license (https://github.com/benjamine/jsondiffpatch)
+
+*   jump.js - https://github.com/callmecavs/jump.js
+    Licensed under the MIT license (https://github.com/callmecavs/jump.js)
+
+*   lodash.debounce - https://github.com/lodash/lodash
+    Licensed under the MIT license (https://github.com/lodash/lodash/blob/4.17.21/LICENSE)
+
+*   lodash - https://github.com/lodash/lodash
+    Licensed under the MIT license (https://github.com/lodash/lodash/blob/4.17.21/LICENSE)
+
+*   Modernizr, version 3.0.0 (in extend-builder/assets/static/js/vendor.js) - https://github.com/Modernizr/Modernizr
+    Licensed under the MIT license (https://github.com/Modernizr/Modernizr/blob/HEAD/LICENSE.md)
+
+*   masonry-layout - https://github.com/desandro/masonry
+    Licensed under the MIT license (https://github.com/desandro/masonry)
+
+*   nouislider - https://github.com/leongersen/noUiSlider
+    Licensed under the MIT license (https://github.com/leongersen/noUiSlider/blob/12.1.0/LICENSE.md)
+
+*   pako - https://github.com/nodeca/pako
+    Licensed under the (MIT AND Zlib) license (https://github.com/nodeca/pako/blob/HEAD/LICENSE)
+
+*   popper.js - https://github.com/FezVrasta/popper.js
+    Licensed under the MIT license (https://github.com/FezVrasta/popper.js)
+
+*   pretty - https://github.com/jonschlinkert/pretty
+    Licensed under the MIT license (https://github.com/jonschlinkert/pretty/blob/HEAD/LICENSE)
+
+*   react-dnd-html5-backend - https://github.com/react-dnd/react-dnd
+    Licensed under the BSD-3-Clause license (https://github.com/react-dnd/react-dnd/blob/v3.0.2/LICENSE)
+
+*   regenerator-runtime, version 0.11.1 - https://github.com/facebook/regenerator
+    Licensed under the MIT license (https://github.com/facebook/regenerator/blob/HEAD/LICENSE)
+
+*   shortcode-insert - https://github.com/whitebolt/shortcode-insert
+    Licensed under the MIT license (https://github.com/whitebolt/shortcode-insert/blob/HEAD/LICENCE.md)
+
+*   sortablejs - https://github.com/SortableJS/Sortable
+    Licensed under the MIT license (https://github.com/SortableJS/Sortable)
+
+*   speakingurl - https://github.com/pid/speakingurl
+    Licensed under the BSD-3-Clause license (https://github.com/pid/speakingurl/blob/HEAD/LICENSE)
+
+*   string-template-parser - https://github.com/souldreamer/string-template-parser
+    Licensed under the MIT license (https://github.com/souldreamer/string-template-parser)
+
+*   swiper - https://github.com/nolimits4web/Swiper
+    Licensed under the MIT license (https://github.com/nolimits4web/Swiper/blob/HEAD/LICENSE)
+
+*   tinycolor2 - https://github.com/bgrins/TinyColor
+    Licensed under the MIT license (https://github.com/bgrins/TinyColor/blob/1.4.1/LICENSE)
+
+*   to-css - https://github.com/joakimbeng/to-css
+    Licensed under the MIT license (https://github.com/joakimbeng/to-css)
+
+*   to-px - https://github.com/mikolalysenko/to-px
+    Licensed under the MIT license (https://github.com/mikolalysenko/to-px/blob/HEAD/LICENSE)
+
+*   v-click-outside - https://github.com/ndelvalle/v-click-outside
+    Licensed under the MIT license (https://github.com/ndelvalle/v-click-outside/blob/HEAD/LICENSE)
+
+*   v-hotkey - https://github.com/Dafrok/v-hotkey
+    Licensed under the MIT license (https://github.com/Dafrok/v-hotkey/blob/HEAD/LICENSE)
+
+*   vue-async-computed - https://github.com/foxbenjaminfox/vue-async-computed
+    Licensed under the MIT license (https://github.com/foxbenjaminfox/vue-async-computed/blob/HEAD/LICENSE)
+
+*   vue-awesome-swiper - https://github.com/surmon-china/vue-awesome-swiper
+    Licensed under the MIT license (https://github.com/surmon-china/vue-awesome-swiper/blob/v3.1.3/LICENSE)
+
+*   vue-bem-cn - https://github.com/c01nd01r/vue-bem-cn
+    Licensed under the MIT license (https://github.com/c01nd01r/vue-bem-cn/blob/HEAD/LICENSE)
+
+*   vue-clickaway - https://github.com/simplesmiler/vue-clickaway
+    Licensed under the MIT license (https://github.com/simplesmiler/vue-clickaway/blob/HEAD/LICENSE)
+
+*   vue-color, version 2.4.6 - https://github.com/xiaokaike/vue-color
+    Licensed under the MIT license (https://github.com/xiaokaike/vue-color/blob/HEAD/LICENSE)
+
+*   vue-context-menu - https://github.com/vmaimone/vue-context-menu
+    Licensed under the ISC license (https://github.com/vmaimone/vue-context-menu)
+
+*   vue-context - https://github.com/rawilk/vue-context
+    Licensed under the MIT license (https://github.com/rawilk/vue-context/blob/HEAD/LICENSE)
+
+*   vue-count-to
+    Licensed under the MIT license (http://panjiachen.github.io/countTo/demo/)
+
+*   vue-countup-v2 - https://github.com/xlsdg/vue-countup-v2
+    Licensed under the MIT license (https://github.com/xlsdg/vue-countup-v2/blob/HEAD/LICENSE)
+
+*   vue-fraction-grid - https://github.com/bkzl/vue-fraction-grid
+    Licensed under the MIT license (https://github.com/bkzl/vue-fraction-grid/blob/HEAD/LICENSE)
+
+*   vue-free-transform - https://github.com/skmail/vue-free-transform
+    Licensed under the MIT license (https://github.com/skmail/vue-free-transform/blob/HEAD/LICENSE.md)
+
+*   vue-hoc - https://github.com/jackmellis/vue-hoc
+    Licensed under the Apache-2.0 license (https://www.apache.org/licenses/LICENSE-2.0)
+
+*   vue-i18n, version 7.8.1 - https://github.com/kazupon/vue-i18n
+    Licensed under the MIT license (https://github.com/kazupon/vue-i18n/blob/v7.8.1/LICENSE)
+
+*   vue-localstorage - https://github.com/pinguinjkeke/vue-local-storage
+    Licensed under the MIT license (https://github.com/pinguinjkeke/vue-local-storage/blob/HEAD/LICENSE)
+
+*   vue-mutation-observer - https://github.com/PNKBizz/vue-mutation-observer
+    Licensed under the MIT license (https://github.com/PNKBizz/vue-mutation-observer)
+
+*   vue-perfect-scrollbar - https://github.com/Degfy/vue-perfect-scrollbar
+    Licensed under the MIT license (https://github.com/Degfy/vue-perfect-scrollbar)
+
+*   vue-quill-editor - https://github.com/surmon-china/vue-quill-editor
+    Licensed under the MIT license (https://github.com/surmon-china/vue-quill-editor/blob/v3.0.6/LICENSE)
+
+*   vue-react-dnd - https://github.com/jenshaase/vue-react-dnd
+    Licensed under the MIT license (https://github.com/jenshaase/vue-react-dnd/blob/HEAD/LICENSE)
+
+*   vue-scrollto - https://github.com/rigor789/vue-scrollto
+    Licensed under the MIT license (https://github.com/rigor789/vue-scrollto/blob/v2.11.0/LICENSE)
+
+*   vue-shortkey - https://github.com/iFgR/vue-shortkey
+    Licensed under the MIT license (https://github.com/iFgR/vue-shortkey/blob/HEAD/LICENSE)
+
+*   vue-slider-component - https://github.com/NightCatSama/vue-slider-component
+    Licensed under the MIT license (https://github.com/NightCatSama/vue-slider-component/blob/HEAD/LICENSE)
+
+*   vue-sortable - https://github.com/sagalbot/vue-sortable
+    Licensed under the MIT license (https://github.com/sagalbot/vue-sortable/blob/HEAD/LICENSE.md)
+
+*   vue-videobg - https://github.com/pespantelis/vue-videobg
+    Licensed under the MIT license (https://github.com/pespantelis/vue-videobg/blob/HEAD/LICENSE)
+
+*   vue-virtual-collection - https://github.com/starkwang/vue-virtual-collection
+    Licensed under the MIT license (https://github.com/starkwang/vue-virtual-collection/blob/HEAD/LICENSE)
+
+*   vue - https://github.com/vuejs/vue
+    Licensed under the MIT license (https://github.com/vuejs/vue/blob/v2.5.16/LICENSE)
+
+*   vuex-persist - https://github.com/championswimmer/vuex-persist
+    Licensed under the MIT license (https://github.com/championswimmer/vuex-persist/blob/HEAD/LICENSE.md)
+
+*   vuex - https://github.com/vuejs/vuex
+    Licensed under the MIT license (https://github.com/vuejs/vuex/blob/HEAD/LICENSE)
+
+*   webfontloader - https://github.com/typekit/webfontloader
+    Licensed under the Apache-2.0 license (https://github.com/typekit/webfontloader/blob/HEAD/LICENSE)
+
+*   extend-builder/assets/images/1.jpg
+    Source: https://stocksnap.io/photo/RMOCSAQNUG
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/2.jpg
+    Source: https://stocksnap.io/photo/Y8OHDLLUN1
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/3.jpg
+    Source: https://pxhere.com/en/photo/1432895
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/4.jpg
+    Source: https://stocksnap.io/photo/LPZFCLQN45
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/5.jpg
+    Source: https://stocksnap.io/photo/UDWZ9OZ6QQ
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/6.jpg
+    Source: https://pxhere.com/en/photo/1592854
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/7.jpg
+    Source: https://pxhere.com/en/photo/1427195
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/8.jpg
+    Source: https://stocksnap.io/photo/96DA9Q241I
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-1.jpg
+    Source: https://stocksnap.io/photo/96DA9Q241I
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-2.jpg
+    Source: https://pxhere.com/en/photo/1427195
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-3.jpg
+    Source: https://stocksnap.io/photo/Y8OHDLLUN1
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-4.jpg
+    Source: https://pxhere.com/en/photo/1432895
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-5.jpg
+    Source: https://stocksnap.io/photo/RMOCSAQNUG
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-6.jpg
+    Source: https://stocksnap.io/photo/UDWZ9OZ6QQ
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-7.jpg
+    Source: https://pxhere.com/en/photo/1592854
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/masonry-8.jpg
+    Source: https://stocksnap.io/photo/LPZFCLQN45
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/beach-landscape-sea-water-nature-sand-1061655-pxhere.com.jpg
+    Source: https://pxhere.com/en/photo/1061655
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+    
+*   extend-builder/assets/images/landscape-tree-water-nature-grass-outdoor-1327743-pxhere.com.jpg
+    Source: https://pxhere.com/en/photo/1327743
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+    
+*   extend-builder/assets/images/leaf-nature-water-green-freshness-dew-1440543-pxhere.com.jpg
+    Source: https://pxhere.com/en/photo/1440543
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/colibri-demo-video.mp4
+    Source: https://commons.wikimedia.org/wiki/File:Stra%C3%9Fenverkehr_in_D%C3%BCsseldorf.ogv (video by Slick, Wikimedia Commons), 0:24-0:33, cropped, blurred and re-encoded
+    Licensed under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/images/colibri-demo-video-cover.jpg
+    Source: https://commons.wikimedia.org/wiki/File:Stra%C3%9Fenverkehr_in_D%C3%BCsseldorf.ogv (video by Slick, Wikimedia Commons), frame at 0:24, cropped and blurred
+    Licensed under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/about-1-free.jpg
+     Source: https://stocksnap.io/photo/IHIHTFK8YH
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/about-2-free.jpg
+     Source: https://pxhere.com/ru/photo/722529
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/about-left-girl-young-business-businesswoman-office-standing-1456583-pxhere-com.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/about-right-girl-young-business-businesswoman-office-standing-1456583-pxhere-com.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/aerial-background.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av1-stocksnap-jeanswx3a6.jpg
+     Source: https://stocksnap.io/photo/JEANSWX3A6
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av2-stocksnap-jsdmdda208-150x150.jpg
+     Source: https://stocksnap.io/photo/JSDMDDA208
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av2-stocksnap-jsdmdda208.jpg
+     Source: https://stocksnap.io/photo/JSDMDDA208
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av3-stocksnap-mkvsgm8to9.jpg
+     Source: https://stocksnap.io/photo/MKVSGM8TO9
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av4-man-person-people-girl-hair-photography-1384999-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1384999
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av5-stocksnap-mo7pz7ayic-150x150.jpg
+     Source: https://stocksnap.io/photo/MO7PZ7AYIC
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av5-stocksnap-mo7pz7ayic.jpg
+     Source: https://stocksnap.io/photo/MO7PZ7AYIC
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av6-stocksnap-mlepukhyuu-150x150.jpg
+     Source: https://stocksnap.io/photo/MLEPUKHYUU
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av6-stocksnap-mlepukhyuu.jpg
+     Source: https://stocksnap.io/photo/MLEPUKHYUU
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av7-girl-autumn-portrait-female-woman-cute-1427195-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1427195
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/av8-hand-person-people-girl-woman-white-1049910-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1049910
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/colibri-demo-video-cover.jpg
+     Source: https://commons.wikimedia.org/wiki/File:Stra%C3%9Fenverkehr_in_D%C3%BCsseldorf.ogv (video by Slick, Wikimedia Commons), frame at 0:24, cropped and blurred
+     Licensed under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/contact2.jpg
+     Source: https://stocksnap.io/photo/ZOMSALDQ4H
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/cropped-av3-stocksnap-mkvsgm8to9-150x150.jpg
+     Source: https://stocksnap.io/photo/MKVSGM8TO9
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/cropped-pf-texture-number-wall-downtown-orange-line-651225-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/651225
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/hero-4.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/images-cta2-0-1553765911156.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/images-header-3-free-1-1561966717537.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-abstract-abstract-expressionism-abstract-painting-acrylic-acrylic-paint-art-1557077-pxhere-com.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-abstract-abstract-expressionism-abstract-painting-art-artistic-canvas-1524939-pxhere-com.jpg
+     Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only;
+     no photo was used as input
+     (the file name comes from an earlier image; the file now contains this image)
+     Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-abstract-wall-color-colorful-graffiti-circle-636567-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/636567
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-floor-wall-asphalt-line-red-color-129217-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/129217
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-stocksnap-o2uv4blnfd.jpg
+     Source: https://stocksnap.io/photo/O2UV4BLNFD
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-stocksnap-oj0o73zb6u.jpg
+     Source: https://stocksnap.io/photo/OJ0O73ZB6U
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-structure-sky-grain-texture-old-wall-1377198-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1377198
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/pf-texture-number-wall-downtown-orange-line-651225-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/651225
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-blond-cellphone-coffee-communication-community-connecting-1432423-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1432423
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-business-team-executive-group-work-job-1573329-pxhere-com.jpg
+     Source: https://stocksnap.io/photo/business-woman-O2KAZO8QFM (photo by Direct Media), cropped and resized;
+     (the file name comes from an earlier image; the file now contains this StockSnap photo)
+     Licensed under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-laptop-computer-writing-work-hand-screen-871986-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/871986
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-stocksnap-959iurdrgj.jpg
+     Source: https://stocksnap.io/photo/959IURDRGJ
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-stocksnap-9699y6wkld.jpg
+     Source: https://stocksnap.io/photo/9699Y6WKLD
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/small-stocksnap-rcfx768x06.jpg
+     Source: https://stocksnap.io/photo/RCFX768X06
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt1-people-flower-pink-plant-beauty-skin-1445991-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/1445991
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt2-stocksnap-frhamzcz2x.jpg
+     Source: https://stocksnap.io/photo/FRHAMZCZ2X
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt3-stocksnap-1trsfnimk0.jpg
+     Source: https://stocksnap.io/photo/1TRSFNIMK0
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt4-stocksnap-1trsfnimk0-150x150.jpg
+     Source: https://stocksnap.io/photo/QBTSCYCIZE
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt4-stocksnap-1trsfnimk0.jpg
+     Source: https://stocksnap.io/photo/QBTSCYCIZE
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt5-hand-person-girl-woman-hair-photography-926515-pxhere-com-150x150.jpg
+     Source: https://pxhere.com/en/photo/926515
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt5-hand-person-girl-woman-hair-photography-926515-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/926515
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt6-hand-person-girl-woman-hair-photography-926515-pxhere-com-150x150.jpg
+     Source: https://pxhere.com/en/photo/861884
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*    extend-builder/assets/partials-images/tt6-hand-person-girl-woman-hair-photography-926515-pxhere-com.jpg
+     Source: https://pxhere.com/en/photo/861884
+     Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/partials-images/0-1561966717537-1.jpg
+    Source: https://pxhere.com/en/photo/1459953
+    Licensed under Creative Commons Zero license, http://creativecommons.org/publicdomain/zero/1.0/
+
+*   extend-builder/assets/media-fixes/writing-hand-glass-adventure-travel-spring-931328-pxhere-com.jpg
+    Source: image generated by ExtendThemes with an AI image model (Google Gemini) from a text description only; no photo
+    or map was used as input, and the map in the picture is invented (no real place, no text)
+    (the file name comes from the demo image it replaces; the file now contains this image)
+    Released under Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/

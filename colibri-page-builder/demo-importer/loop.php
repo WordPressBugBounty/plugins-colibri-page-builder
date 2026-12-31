@@ -1,4 +1,9 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 //phpcs:ignore 	WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $demos = apply_filters( 'colibri_page_builder/demo-sites-list', \ColibriWP\Theme\View::getData( 'demos' ) );
 ?>
@@ -10,7 +15,7 @@ $demos = apply_filters( 'colibri_page_builder/demo-sites-list', \ColibriWP\Theme
         ?>
         <div class="colibri-ocdi-demo-item js-ocdi-gl-item">
             <div class="colibri-ocdi-demo-item-content-wrapper">
-                <?php if ( $demo['is_pro'] && ! \ColibriWP\PageBuilder\PageBuilder::instance()->isPRO() ): ?>
+                <?php if ( ! empty( $demo['is_pro'] ) && empty( $demo['import_file_url'] ) ): ?>
                     <div class="colibri-ocdi-demo-item-pro-badge">
                         PRO
                     </div>
